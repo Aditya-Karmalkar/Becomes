@@ -118,13 +118,11 @@ export function HeroSection() {
           onReset={handleReset}
           onEditSubmit={runFollowUpEdit}
           onCancel={() => living.cancel()}
-          onSkipMotion={() => living.setSkip(true)}
-          instant={living.instant}
+          onSkipMotion={living.targetedEditActive && !living.instant ? () => living.setSkip(true) : undefined}
           onConflict={() => living.cancel("The site changed during this edit. Your latest changes were kept.")}
         /> : (
           <div className="fixed bottom-4 left-1/2 z-50 flex max-w-[calc(100%-2rem)] -translate-x-1/2 flex-wrap items-center justify-center gap-x-4 gap-y-2 rounded-2xl border border-neutral-200 bg-white px-4 py-3 text-sm text-neutral-900 shadow-lg">
             <span role="status">{liveStatus}</span>
-            {!living.instant && <button type="button" className="underline underline-offset-2" onClick={() => living.setSkip(true)}>Skip motion</button>}
             <button type="button" className="underline underline-offset-2" onClick={() => living.cancel()}>Cancel</button>
           </div>
         )}
@@ -334,7 +332,6 @@ export function HeroSection() {
                   <div className="mt-3 flex flex-wrap gap-3 text-sm text-[var(--landing-ink-muted)]">
                     <p role="status">{liveStatus}</p>
                     {isTransforming && <button type="button" className="underline underline-offset-2" onClick={() => living.cancel()}>Cancel</button>}
-                    {isTransforming && !living.instant && <button type="button" className="underline underline-offset-2" onClick={() => living.setSkip(true)}>Skip motion</button>}
                   </div>
                 )}
               </div>

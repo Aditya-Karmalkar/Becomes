@@ -24,7 +24,7 @@ const phaseMessages: Record<Extract<LivingEvent, { type: "phase" }>["phase"], st
 export function useLivingCanvas() {
   const [store] = useState(createCopyStore);
   const [status, setStatus] = useState<string | null>(null);
-  const [active, setActive] = useState(false);
+  const [operation, setOperation] = useState<"generation" | "edit" | "targeted-edit" | null>(null);
   const [draft, setDraft] = useState<SiteSpecV2 | null>(null);
   const [focus, setFocus] = useState<{ page: string; node: string } | null>(null);
   const [skip, setSkip] = useState(false);
@@ -36,7 +36,7 @@ export function useLivingCanvas() {
   const cancel = (message = "Transformation cancelled.") => {
     request.current?.abort();
     request.current = null;
-    setActive(false);
+    setOperation(null);
     setDraft(null);
     setFocus(null);
     setSkip(true);
@@ -56,7 +56,7 @@ export function useLivingCanvas() {
     store.clear();
     setDraft(null);
     setSkip(false);
-    setActive(true);
+    setOperation(target ? "targeted-edit" : body.mode === "edit" ? "edit" : "generation");
     setFocus(target);
     setStatus(target ? "Updating the selection…" : body.mode === "edit" ? "Preparing the edit…" : "Composing your site…");
     try {
@@ -104,7 +104,7 @@ export function useLivingCanvas() {
       for (const name of ["start", "begin", "first-text", "ready"]) performance.clearMarks(marks + name);
       if (request.current === controller) {
         request.current = null;
-        setActive(false);
+        setOperation(null);
         setFocus(null);
         if (!committed) {
           store.clear();
@@ -114,5 +114,5 @@ export function useLivingCanvas() {
     }
   };
 
-  return { active, cancel, draft, focus, instant: skip || reducedMotion, run, setDraft, setSkip, status, setStatus, store };
+  return { active: operation !== null, targetedEditActive: operation === "targeted-edit", cancel, draft, focus, instant: skip || reducedMotion, run, setDraft, setSkip, status, setStatus, store };
 }

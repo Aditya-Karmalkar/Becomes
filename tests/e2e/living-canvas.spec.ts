@@ -82,6 +82,7 @@ test("streams targeted copy, rolls back cancellation, and commits a single undo 
   await expect(heading.locator("[data-live-copy]")).toHaveCount(0);
   await page.evaluate("window.livingCommit()");
   await expect(heading).toHaveAccessibleName(editedText);
+  await expect(page.getByRole("button", { name: "Skip motion" })).toHaveCount(0);
   await page.getByRole("button", { name: "Undo edit" }).click();
   await expect(heading).toHaveAccessibleName(originalText);
   await page.getByRole("button", { name: "Redo edit" }).click();
@@ -91,27 +92,32 @@ test("streams targeted copy, rolls back cancellation, and commits a single undo 
     .filter((e) => e.name.startsWith("becomes:")).map((e) => [e.name, Math.round(e.duration)])));
 });
 
-test("renders a validated provisional homepage on mobile without saving a draft", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await enableControlledStream(page, false);
-  await page.goto(process.env.LIVING_TEST_URL ?? "/");
-  await page.addStyleTag({ content: "nextjs-portal { display: none !important }" });
-  const field = page.locator("textarea").first();
-  await field.fill("Build a logistics website");
-  await field.locator("xpath=ancestor::form").locator('button[type="submit"]').click();
-  await page.waitForFunction("typeof window.livingPreview === 'function'");
-  await page.evaluate("window.livingPreview()");
-  await expect(page.getByRole("heading", { name: draftText })).toBeVisible();
-  await expect(page.locator("[data-live-copy], [data-live-caret]")).toHaveCount(0);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
-  expect(await page.evaluate(() => sessionStorage.getItem("becomes:v2:session:living-test"))).toBeNull();
-  await page.evaluate("window.livingCommit()");
-  await expect(page.getByRole("heading", { name: editedText })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Undo edit" })).toBeDisabled();
-  const axe = await new AxeBuilder({ page }).withRules(["button-name", "aria-valid-attr", "label"]).analyze();
-  expect(axe.violations.map((item) => item.id)).toEqual([]);
-});
+for (const reducedMotion of ["no-preference", "reduce"] as const) {
+  test(`renders a validated provisional homepage with ${reducedMotion} motion on mobile`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.emulateMedia({ reducedMotion });
+    await enableControlledStream(page, false);
+    await page.goto(process.env.LIVING_TEST_URL ?? "/");
+    await page.addStyleTag({ content: "nextjs-portal { display: none !important }" });
+    const field = page.locator("textarea").first();
+    await field.fill("Build a logistics website");
+    await field.locator("xpath=ancestor::form").locator('button[type="submit"]').click();
+    await page.waitForFunction("typeof window.livingPreview === 'function'");
+    await expect(page.getByRole("button", { name: "Cancel", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Skip motion" })).toHaveCount(0);
+    await page.evaluate("window.livingPreview()");
+    await expect(page.getByRole("heading", { name: draftText })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Skip motion" })).toHaveCount(0);
+    await expect(page.locator("[data-live-copy], [data-live-caret]")).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+    expect(await page.evaluate(() => sessionStorage.getItem("becomes:v2:session:living-test"))).toBeNull();
+    await page.evaluate("window.livingCommit()");
+    await expect(page.getByRole("heading", { name: editedText })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Undo edit" })).toBeDisabled();
+    const axe = await new AxeBuilder({ page }).withRules(["button-name", "aria-valid-attr", "label"]).analyze();
+    expect(axe.violations.map((item) => item.id)).toEqual([]);
+  });
+}
 
 test("reorders existing elements, changes a button, and replaces a background independently", async ({ page }) => {
   const base = structuredClone(fixture) as SiteSpecV2;

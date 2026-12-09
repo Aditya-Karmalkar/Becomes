@@ -27,7 +27,7 @@ function DockAction({ icon: Icon, label, onClick, pressed, disabled }: {
 
 export function GeneratedSiteCommandDock({
   isTransforming, liveStatus, sectionPickerActive, onToggleSectionPicker, onReset, onEditSubmit,
-  onCancel, onSkipMotion, instant, onConflict,
+  onCancel, onSkipMotion, onConflict,
 }: {
   isTransforming: boolean;
   liveStatus: string | null;
@@ -35,8 +35,7 @@ export function GeneratedSiteCommandDock({
   onToggleSectionPicker: () => void;
   onReset: () => void;
   onCancel: () => void;
-  onSkipMotion: () => void;
-  instant: boolean;
+  onSkipMotion?: () => void;
   onConflict: () => void;
   onEditSubmit: (
     instruction: string,
@@ -180,7 +179,7 @@ export function GeneratedSiteCommandDock({
 
         <div className={liveStatus ? "becomes-cmd-status becomes-cmd-activity" : "sr-only"}>
           <p role="status">{liveStatus}</p>
-          {liveStatus && !instant && <button type="button" onClick={onSkipMotion}>Skip motion</button>}
+          {onSkipMotion && <button type="button" onClick={onSkipMotion}>Skip motion</button>}
           {isTransforming && <button type="button" onClick={onCancel}>Cancel</button>}
         </div>
       </div>
