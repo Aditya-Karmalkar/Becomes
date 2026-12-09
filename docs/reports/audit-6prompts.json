@@ -1,0 +1,238 @@
+[
+  {
+    "id": "p1-crm",
+    "prompt": "Client CRM for a freelance designer (app)",
+    "brandName": "DesignerFlow",
+    "artDirectionId": "dark-terminal",
+    "displayFont": "space-grotesk",
+    "heroStyle": "shader-terminal",
+    "mode": "dark",
+    "surfaceMode": "hybrid",
+    "pageCount": 3,
+    "source": "nvidia-nim",
+    "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+    "fallbackUsed": false,
+    "qualityScore": 5,
+    "repairs": [],
+    "latencies": {
+      "stage1": 3424,
+      "stage2Pages": 14421,
+      "stage2Data": 5782
+    },
+    "consoleErrors": [],
+    "widthStats": {
+      "390": {
+        "overflow": false,
+        "seriousAxeViolations": 1,
+        "screenshot": "D:\\pbl\\Apps\\GenW\\docs\\screenshots\\6prompts\\p1-crm-390.png"
+      },
+      "768": {
+        "overflow": false,
+        "seriousAxeViolations": 0,
+        "screenshot": "D:\\pbl\\Apps\\GenW\\docs\\screenshots\\6prompts\\p1-crm-768.png"
+      },
+      "1440": {
+        "overflow": false,
+        "seriousAxeViolations": 0,
+        "screenshot": "D:\\pbl\\Apps\\GenW\\docs\\screenshots\\6prompts\\p1-crm-1440.png"
+      }
+    }
+  },
+  {
+    "id": "p2-plumbing",
+    "prompt": "Dispatch and scheduling for a plumbing company (operations dashboard)",
+    "brandName": "PipeShift",
+    "artDirectionId": "warm-ops",
+    "displayFont": "instrument-sans",
+    "heroStyle": "bento-spotlight",
+    "mode": "light",
+    "surfaceMode": "hybrid",
+    "pageCount": 3,
+    "source": "nvidia-nim",
+    "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+    "fallbackUsed": false,
+    "qualityScore": 5,
+    "repairs": [],
+    "latencies": {
+      "stage1": 5181,
+      "stage2Pages": 18470,
+      "stage2Data": 10490
+    },
+    "consoleErrors": [],
+    "widthStats": {
+      "390": {
+        "overflow": false,
+        "seriousAxeViolations": 0,
+        "screenshot": "D:\\pbl\\Apps\\GenW\\docs\\screenshots\\6prompts\\p2-plumbing-390.png"
+      },
+      "768": {
+        "overflow": false,
+        "seriousAxeViolations": 0,
+        "screenshot": "D:\\pbl\\Apps\\GenW\\docs\\screenshots\\6prompts\\p2-plumbing-768.png"
+      },
+      "1440": {
+        "overflow": false,
+        "seriousAxeViolations": 0,
+        "screenshot": "D:\\pbl\\Apps\\GenW\\docs\\screenshots\\6prompts\\p2-plumbing-1440.png"
+      }
+    }
+  },
+  {
+    "id": "p3-trace",
+    "prompt": "Developer tool for tracing slow API requests (marketing, dark)",
+    "brandName": "TraceTrack",
+    "artDirectionId": "dark-terminal",
+    "displayFont": "space-grotesk",
+    "heroStyle": "shader-terminal",
+    "mode": "dark",
+    "surfaceMode": "hybrid",
+    "pageCount": 3,
+    "source": "nvidia-nim",
+    "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+    "fallbackUsed": false,
+    "qualityScore": 5,
+    "repairs": [],
+    "latencies": {
+      "stage1": 3153,
+      "stage2Pages": 23246,
+      "stage2Data": 6773
+    },
+    "consoleErrors": [],
+    "widthStats": {
+      "390": {
+        "overflow": false,
+        "seriousAxeViolations": 0,
+        "screenshot": "D:\\pbl\\Apps\\GenW\\docs\\screenshots\\6prompts\\p3-trace-390.png"
+      },
+      "768": {
+        "overflow": false,
+        "seriousAxeViolations": 0,
+        "screenshot": "D:\\pbl\\Apps\\GenW\\docs\\screenshots\\6prompts\\p3-trace-768.png"
+      },
+      "1440": {
+        "overflow": false,
+        "seriousAxeViolations": 0,
+        "screenshot": "D:\\pbl\\Apps\\GenW\\docs\\screenshots\\6prompts\\p3-trace-1440.png"
+      }
+    }
+  },
+  {
+    "id": "p4-ceramics",
+    "prompt": "Online store for handmade ceramics (storefront)",
+    "brandName": "Kiln & Clay",
+    "artDirectionId": "soft-sky",
+    "displayFont": "bricolage",
+    "heroStyle": "centered-beam",
+    "mode": "light",
+    "surfaceMode": "hybrid",
+    "pageCount": 3,
+    "source": "nvidia-nim",
+    "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
+    "fallbackUsed": false,
+    "qualityScore": 5,
+    "repairs": [],
+    "latencies": {
+      "stage1": 2745,
+      "stage2Pages": 42192,
+      "stage2Data": 8686
+    },
+    "consoleErrors": [],
+    "widthStats": {
+      "390": {
+        "overflow": false,
+        "seriousAxeViolations": 0,
+        "screenshot": "D:\\pbl\\Apps\\GenW\\docs\\screenshots\\6prompts\\p4-ceramics-390.png"
+      },
+      "768": {
+        "overflow": false,
+        "seriousAxeViolations": 0,
+        "screenshot": "D:\\pbl\\Apps\\GenW\\docs\\screenshots\\6prompts\\p4-ceramics-768.png"
+      },
+      "1440": {
+        "overflow": false,
+        "seriousAxeViolations": 0,
+        "screenshot": "D:\\pbl\\Apps\\GenW\\docs\\screenshots\\6prompts\\p4-ceramics-1440.png"
+      }
+    }
+  },
+  {
+    "id": "p5-motion",
+    "prompt": "Portfolio for a motion designer (portfolio)",
+    "brandName": "ParcelOps",
+    "artDirectionId": "editorial-serif",
+    "displayFont": "fraunces",
+    "heroStyle": "scenic-horizon",
+    "mode": "light",
+    "surfaceMode": "hybrid",
+    "pageCount": 4,
+    "source": "nvidia-nim",
+    "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+    "fallbackUsed": false,
+    "qualityScore": 5,
+    "repairs": [
+      "Stage 1 fallback plan (Invalid option: expected one of \"Section\"|\"Container\"|\"Grid\"|\"Stack\"|\"Split\"|\"HeroStage\"|\"ProductMockupStage\"|\"MetricStrip\"|\"FeatureBento\"|\"WorkflowDiagram\"|\"ComparisonBlock\"|\"InteractiveTabs\"|\"DataTableCrud\"|\"KanbanBoard\"|\"ScheduleTimeline\"|\"DocsReader\"|\"BillingView\"|\"PricingSection\"|\"CommerceCatalog\"|\"OnboardingFlow\"|\"FaqAccordion\"|\"ContactForm\"|\"CtaBand\"|\"Footer\")"
+    ],
+    "latencies": {
+      "stage1": 2620,
+      "stage2Pages": 17923,
+      "stage2Data": 12666
+    },
+    "consoleErrors": [],
+    "widthStats": {
+      "390": {
+        "overflow": false,
+        "seriousAxeViolations": 0,
+        "screenshot": "D:\\pbl\\Apps\\GenW\\docs\\screenshots\\6prompts\\p5-motion-390.png"
+      },
+      "768": {
+        "overflow": false,
+        "seriousAxeViolations": 0,
+        "screenshot": "D:\\pbl\\Apps\\GenW\\docs\\screenshots\\6prompts\\p5-motion-768.png"
+      },
+      "1440": {
+        "overflow": false,
+        "seriousAxeViolations": 0,
+        "screenshot": "D:\\pbl\\Apps\\GenW\\docs\\screenshots\\6prompts\\p5-motion-1440.png"
+      }
+    }
+  },
+  {
+    "id": "p6-expense",
+    "prompt": "Expense cards and bill pay for small businesses (fintech, photo led)",
+    "brandName": "LedgerPay",
+    "artDirectionId": "hairline-grid",
+    "displayFont": "geist",
+    "heroStyle": "centered-beam",
+    "mode": "light",
+    "surfaceMode": "hybrid",
+    "pageCount": 3,
+    "source": "nvidia-nim",
+    "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+    "fallbackUsed": false,
+    "qualityScore": 5,
+    "repairs": [],
+    "latencies": {
+      "stage1": 5807,
+      "stage2Pages": 3204,
+      "stage2Data": 8535
+    },
+    "consoleErrors": [],
+    "widthStats": {
+      "390": {
+        "overflow": false,
+        "seriousAxeViolations": 0,
+        "screenshot": "D:\\pbl\\Apps\\GenW\\docs\\screenshots\\6prompts\\p6-expense-390.png"
+      },
+      "768": {
+        "overflow": false,
+        "seriousAxeViolations": 0,
+        "screenshot": "D:\\pbl\\Apps\\GenW\\docs\\screenshots\\6prompts\\p6-expense-768.png"
+      },
+      "1440": {
+        "overflow": false,
+        "seriousAxeViolations": 0,
+        "screenshot": "D:\\pbl\\Apps\\GenW\\docs\\screenshots\\6prompts\\p6-expense-1440.png"
+      }
+    }
+  }
+]

@@ -1,0 +1,112 @@
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { POST as transform } from "@/app/api/transform/route";
+import { POST as image } from "@/app/api/image/route";
+import { generateVisualDesignCue } from "@/engine/providers/nim";
+import { callWithProviderFallback } from "@/engine/providers/router";
+import { LIVING_STREAM } from "@/engine/living/protocol";
+import { SAAS_PLATFORM_FIXTURE } from "@/engine/generation/fixtures";
+
+const request = (body: object, headers?: HeadersInit) => new Request("http://localhost/api/test", {
+  method: "POST", body: JSON.stringify(body), headers,
+});
+const generation = { version: "v2", prompt: "Create a trace workspace", mode: "initial" };
+const imagePrompt = { prompt: "Soft painted dusk", styleMood: "night" };
+
+beforeEach(() => {
+  vi.stubEnv("NODE_ENV", "production");
+  vi.stubEnv("BECOMES_FREE_ONLY", "0");
+  vi.stubEnv("OPENROUTER_API_KEY", "test-openrouter");
+  vi.stubEnv("OPENROUTER_COMPOSER_MODEL", "paid/example");
+  vi.stubEnv("NVIDIA_API_KEY", "test-nim");
+  vi.stubEnv("GROQ_API_KEY", "test-groq");
+  vi.stubEnv("GEMINI_API_KEY", "test-gemini");
+  vi.stubEnv("CLOUDFLARE_ACCOUNT_ID", "a".repeat(32));
+  vi.stubEnv("CLOUDFLARE_API_TOKEN", "test-cloudflare");
+  vi.stubEnv("BECOMES_CLOUDFLARE_FREE", "0");
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+});
+
+it("always routes production calls through a free model with a zero price ceiling", async () => {
+  const fetchMock = vi.fn<(url: string, options?: RequestInit) => Promise<Response>>(async () => new Response(null, { status: 429 }));
+  vi.stubGlobal("fetch", fetchMock);
+
+  await expect(callWithProviderFallback({
+    role: "primary", system: "Return JSON", user: "Test",
+    modelOverride: "paid/example", preferredProviderOrder: ["nvidia-nim", "groq", "gemini"],
+  })).rejects.toMatchObject({ status: 429 });
+
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+  const [url, options] = fetchMock.mock.calls[0];
+  expect(url).toBe("https://openrouter.ai/api/v1/chat/completions");
+  expect(JSON.parse(String(options?.body))).toMatchObject({
+    model: "nvidia/nemotron-3.5-super-vl:free",
+    provider: { max_price: { prompt: 0, completion: 0, request: 0, image: 0 } },
+  });
+});
+
+it("reports a quota error on both API transports with no provider retry", async () => {
+  const fetchMock = vi.fn(async () => new Response(null, { status: 429 }));
+  vi.stubGlobal("fetch", fetchMock);
+
+  const response = await transform(request({ ...generation, visualFirst: true, preferredProviderOrder: ["nvidia-nim"] }));
+  expect(response.status).toBe(429);
+  expect(await response.json()).toEqual({ error: "Free generation is at capacity. Try again later." });
+  const streamed = await transform(request(generation, { Accept: LIVING_STREAM, "X-Becomes-Transaction": "test-free-generation" }));
+  const packets = (await streamed.text()).trim().split("\n").map((line) => JSON.parse(line).event);
+  expect(packets.at(-1)).toEqual({ type: "failure", error: "Free generation is at capacity. Try again later.", status: 429 });
+  expect(fetchMock).toHaveBeenCalledTimes(2);
+});
+
+it("keeps legacy and visual-cue requests away from inference and reports missing configuration", async () => {
+  vi.stubEnv("OPENROUTER_API_KEY", "");
+  const fetchMock = vi.fn();
+  vi.stubGlobal("fetch", fetchMock);
+
+  const legacy = await transform(request({ version: "v1", prompt: "A trace workspace" }));
+  expect(await legacy.json()).toMatchObject({ source: "fallback" });
+  expect(await generateVisualDesignCue("A portfolio", "A studio", "editorial")).toMatchObject({ cue: null });
+  const missing = await transform(request(generation));
+  expect(missing.status).toBe(503);
+  const localEdit = await transform(request({
+    ...generation, mode: "edit", currentSpecV2: SAAS_PLATFORM_FIXTURE, currentPath: "/",
+    selectedNodeId: "@field:hero-main:headline", prompt: 'Set the heading to "Track every transfer"',
+  }));
+  expect(localEdit.status).toBe(200);
+  expect((await localEdit.json()).spec.revision).toBe(SAAS_PLATFORM_FIXTURE.revision + 1);
+  expect(fetchMock).not.toHaveBeenCalled();
+});
+
+it("blocks cloud images by default and keeps the fallback when an opted-in account reaches its limit", async () => {
+  const fetchMock = vi.fn<(url: string) => Promise<Response>>(async () => new Response(null, { status: 429 }));
+  vi.stubGlobal("fetch", fetchMock);
+
+  expect(await (await image(request(imagePrompt))).json()).toEqual({ fallback: true });
+  expect(fetchMock).not.toHaveBeenCalled();
+
+  vi.stubEnv("BECOMES_CLOUDFLARE_FREE", "1");
+  expect(await (await image(request(imagePrompt))).json()).toEqual({ fallback: true });
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+  expect(fetchMock.mock.calls[0][0]).toBe(`https://api.cloudflare.com/client/v4/accounts/${"a".repeat(32)}/ai/run/@cf/black-forest-labs/flux-1-schnell`);
+});
+
+it("styles the button whose label was selected and supports a plain replacement without a model", async () => {
+  const spec = structuredClone(SAAS_PLATFORM_FIXTURE);
+  spec.pages[0].root.children!.push({ id: "demo-button", type: "Button", props: { label: "Demo", path: "/app" } });
+  vi.stubEnv("OPENROUTER_API_KEY", "");
+  const fetchMock = vi.fn();
+  vi.stubGlobal("fetch", fetchMock);
+  const selectedNodeId = "@field:demo-button:label";
+  const body = { ...generation, mode: "edit", currentPath: "/", currentSpecV2: spec, selectedNodeId };
+  const styled = await transform(request({ ...body, prompt: "Make it dark green" }));
+  expect(styled.status).toBe(200);
+  const { spec: changed } = await styled.json();
+  expect(changed.pages[0].root.children.at(-1).props).toEqual({ label: "Demo", path: "/app", tone: "forest" });
+  const renamed = await transform(request({ ...body, currentSpecV2: changed, prompt: "Replace with Request a demo" }));
+  expect(renamed.status).toBe(200);
+  expect((await renamed.json()).spec.pages[0].root.children.at(-1).props.label).toBe("Request a demo");
+  expect(fetchMock).not.toHaveBeenCalled();
+});

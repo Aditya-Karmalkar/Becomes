@@ -1,0 +1,34 @@
+[
+  {
+    "mode": "text-only",
+    "wallMs": 6530,
+    "stageLatenciesMs": {
+      "stage1": 0,
+      "stage2Pages": 6510,
+      "stage2Data": 0
+    },
+    "fallbackUsed": false,
+    "checksPassed": 10,
+    "checksTotal": 10,
+    "failedChecks": [],
+    "repairs": []
+  },
+  {
+    "mode": "visual-first",
+    "wallMs": 21594,
+    "stageLatenciesMs": {
+      "stage1": 0,
+      "visualImageGen": 16016,
+      "visualAnalysis": 0,
+      "stage2Pages": 5565,
+      "stage2Data": 0
+    },
+    "fallbackUsed": false,
+    "checksPassed": 10,
+    "checksTotal": 10,
+    "failedChecks": [],
+    "repairs": [
+      "Visual-first cue skipped (The operation was aborted due to timeout)"
+    ]
+  }
+]

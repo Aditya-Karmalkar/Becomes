@@ -1,0 +1,206 @@
+{
+  "version": "2.0",
+  "siteId": "ctrl-recruitment-crm",
+  "artDirectionId": "warm-ops",
+  "revision": 1,
+  "brandName": "Rosterly",
+  "tagline": "Candidate pipelines, structured scorecards, and offer approvals for lean hiring teams.",
+  "surfaceMode": "workspace",
+  "architecturePlan": "Direct workspace shell opening on live candidate funnel metrics, searchable stage filters, detail notes, and Kanban hiring stages across 2 linked routes.",
+  "designDNA": {
+    "mode": "light",
+    "canvas": "#FAF9F6",
+    "paper2": "#F2F0EA",
+    "surface": "#FFFFFF",
+    "raisedSurface": "#FFFFFF",
+    "text": "#17191C",
+    "mutedText": "#4F545E",
+    "subtleText": "#666C77",
+    "border": "#E3E0D8",
+    "borderStrong": "#CCC8BD",
+    "accent": "#3B4EC4",
+    "accentHover": "#2E3EA8",
+    "accentSoft": "#ECEFFE",
+    "accentBorder": "#B8C2F8",
+    "accentForeground": "#FFFFFF",
+    "displayFont": "instrument-sans",
+    "bodyFont": "ibm-plex",
+    "monoFont": "jetbrains-mono",
+    "radiusStyle": "soft",
+    "backgroundStyle": "solid",
+    "density": "compact",
+    "heroStyle": "bento-spotlight",
+    "visualConcept": "Operational warm stone workspace keeping candidate pipelines and scores scannable without marketing clutter",
+    "referenceIds": ["kito-fiscalpro-app"]
+  },
+  "navigation": {
+    "items": [
+      { "id": "nav-candidates", "label": "Candidates", "path": "/", "kind": "page" },
+      { "id": "nav-board", "label": "Pipeline Board", "path": "/board", "kind": "page" }
+    ],
+    "primaryCtaLabel": "Open Board",
+    "primaryCtaPath": "/board"
+  },
+  "pages": [
+    {
+      "id": "page-crm-home",
+      "path": "/",
+      "title": "Candidates",
+      "surfaceType": "workspace",
+      "root": {
+        "id": "root-crm-home",
+        "type": "Stack",
+        "props": {},
+        "children": [
+          {
+            "id": "crm-metrics",
+            "type": "MetricStrip",
+            "props": {
+              "title": "Active Hiring Funnel",
+              "subtitle": "Live sample candidate volume for Q4 engineering roles."
+            },
+            "datasetKey": "metrics"
+          },
+          {
+            "id": "crm-table",
+            "type": "DataTableCrud",
+            "props": {
+              "title": "Candidate Directory",
+              "subtitle": "Search candidates, filter by interview stage, inspect notes, or add a sample applicant.",
+              "entityLabel": "Candidate",
+              "allowCreate": true,
+              "searchPlaceholder": "Filter by candidate, role, or recruiter..."
+            },
+            "datasetKey": "records"
+          },
+          {
+            "id": "crm-footer",
+            "type": "Footer",
+            "props": {
+              "brandName": "Rosterly",
+              "tagline": "Structured hiring operations — illustrative workspace dataset.",
+              "columns": [
+                {
+                  "title": "Workspace",
+                  "links": [
+                    { "label": "Candidates", "path": "/" },
+                    { "label": "Pipeline Board", "path": "/board" }
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "page-crm-board",
+      "path": "/board",
+      "title": "Pipeline Board",
+      "surfaceType": "workspace",
+      "root": {
+        "id": "root-crm-board",
+        "type": "Stack",
+        "props": {},
+        "children": [
+          {
+            "id": "crm-kanban",
+            "type": "KanbanBoard",
+            "props": {
+              "title": "Interview Stage Board",
+              "subtitle": "Advance or move sample candidates across sourcing, onsite, review, and offer stages."
+            },
+            "datasetKey": "records"
+          },
+          {
+            "id": "crm-board-footer",
+            "type": "Footer",
+            "props": {
+              "brandName": "Rosterly",
+              "tagline": "Structured hiring operations — illustrative workspace dataset.",
+              "columns": [
+                {
+                  "title": "Workspace",
+                  "links": [
+                    { "label": "Candidates", "path": "/" },
+                    { "label": "Pipeline Board", "path": "/board" }
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "datasets": {
+    "demoDisclaimer": "Illustrative sample recruitment data — edits persist inside this browser tab only.",
+    "metrics": [
+      { "id": "rm1", "label": "Active Candidates", "value": "5", "delta": "Q4 sample", "series": [3, 4, 4, 5, 5, 5] },
+      { "id": "rm2", "label": "In Final Review", "value": "2", "delta": "Ready for debrief", "series": [1, 1, 2, 1, 2, 2] },
+      { "id": "rm3", "label": "Median Time to Offer", "value": "19 days", "delta": "-4 days", "series": [26, 24, 22, 21, 20, 19] },
+      { "id": "rm4", "label": "Scorecard Completion", "value": "100%", "delta": "Same day", "series": [88, 92, 95, 97, 100, 100] }
+    ],
+    "records": [
+      {
+        "id": "cand-1",
+        "name": "Priya Nair · Staff Frontend",
+        "category": "Frontend",
+        "owner": "Devon Brooks",
+        "date": "2026-12-03",
+        "amount": "$178k target",
+        "status": "Final Debrief",
+        "stage": "review",
+        "notes": "Strong systems architecture and accessible table implementation in pairing exercise."
+      },
+      {
+        "id": "cand-2",
+        "name": "Hana Morikawa · Design Engineer",
+        "category": "Product Design",
+        "owner": "Claire Nakamura",
+        "date": "2026-12-04",
+        "amount": "$164k target",
+        "status": "Technical Panel",
+        "stage": "in-progress",
+        "notes": "Portfolio walkthrough completed; scheduled for typography and CSS token review."
+      },
+      {
+        "id": "cand-3",
+        "name": "David Kowalski · Backend Distributed",
+        "category": "Systems",
+        "owner": "Emil Haddad",
+        "date": "2026-12-02",
+        "amount": "$185k target",
+        "status": "Offer Extended",
+        "stage": "done",
+        "notes": "Unanimous strong hire; offer letter awaiting candidate signature by Friday."
+      },
+      {
+        "id": "cand-4",
+        "name": "Nadia Benali · Product Manager",
+        "category": "Product",
+        "owner": "Devon Brooks",
+        "date": "2026-12-05",
+        "amount": "$155k target",
+        "status": "Intro Screen",
+        "stage": "backlog",
+        "notes": "Led B2B onboarding redesign; check availability for hiring manager sync."
+      },
+      {
+        "id": "cand-5",
+        "name": "Mateo Silva · DevOps Lead",
+        "category": "Infrastructure",
+        "owner": "Emil Haddad",
+        "date": "2026-12-04",
+        "amount": "$172k target",
+        "status": "Final Debrief",
+        "stage": "review",
+        "notes": "Evaluated CI latency improvements and zero-downtime migration plan."
+      }
+    ],
+    "products": [],
+    "docsSections": [],
+    "scheduleSlots": []
+  },
+  "summary": "Hand-designed Recruitment CRM control fixture."
+}

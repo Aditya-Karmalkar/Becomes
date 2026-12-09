@@ -1,0 +1,311 @@
+.becomes-cmd-dock,
+.becomes-cmd-launcher-position {
+  --dock-panel: #fafaf9;
+  --dock-field: #fff;
+  --dock-line: #dcdedb;
+  --dock-ink: #171917;
+  --dock-muted: #575c57;
+  --dock-hover: #ebece9;
+  --dock-shadow: 0 16px 46px -18px #15191570, 0 3px 8px #15191515;
+  position: fixed;
+  z-index: 50;
+  color-scheme: light;
+  color: var(--dock-ink);
+}
+
+.becomes-cmd-dock[data-theme="dark"],
+.becomes-cmd-launcher-position[data-theme="dark"] {
+  --dock-panel: #1d201e;
+  --dock-field: #111412;
+  --dock-line: #414842;
+  --dock-ink: #f1f4f1;
+  --dock-muted: #b8c0b9;
+  --dock-hover: #343a35;
+  --dock-shadow: 0 16px 46px -18px #000c, 0 3px 8px #0006;
+  color-scheme: dark;
+}
+
+.becomes-cmd-dock {
+  inset-inline: 0;
+  inset-block-end: max(.65rem, env(safe-area-inset-bottom));
+  inline-size: min(calc(100% - 1rem), 54rem);
+  margin-inline: auto;
+}
+
+.becomes-cmd-panel {
+  padding: .35rem;
+  border: 1px solid var(--dock-line);
+  border-radius: 1.1rem;
+  background: var(--dock-panel);
+  box-shadow: var(--dock-shadow);
+}
+
+.becomes-cmd-controls {
+  display: grid;
+  gap: .3rem;
+}
+
+.becomes-cmd-command {
+  display: flex;
+  min-inline-size: 0;
+  min-block-size: 3.2rem;
+  align-items: center;
+  gap: .45rem;
+  padding: .2rem .2rem .2rem .65rem;
+  border: 1px solid var(--dock-line);
+  border-radius: .8rem;
+  background: var(--dock-field);
+}
+
+.becomes-cmd-command:focus-within {
+  border-color: var(--dock-muted);
+}
+
+.becomes-cmd-command-icon {
+  flex: none;
+  color: var(--dock-muted);
+}
+
+.becomes-cmd-command input {
+  flex: 1;
+  inline-size: 0;
+  min-inline-size: 0;
+  min-block-size: 2.6rem;
+  padding-inline: .15rem;
+  outline: none;
+  font-size: 1rem;
+  background: transparent;
+}
+
+.becomes-cmd-command input::placeholder {
+  color: var(--dock-muted);
+}
+
+.becomes-cmd-apply {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 2.75rem;
+  gap: .35rem;
+  padding-inline: .65rem;
+  border-radius: .6rem;
+  background: var(--dock-accent);
+  color: var(--dock-accent-ink);
+  font-size: .78rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.becomes-cmd-apply:disabled:not([aria-busy="true"]) {
+  background: var(--dock-hover);
+  color: var(--dock-muted);
+  cursor: default;
+}
+
+.becomes-cmd-actions {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  align-items: stretch;
+  gap: .125rem;
+}
+
+.becomes-cmd-action {
+  display: inline-flex;
+  min-block-size: 2.75rem;
+  min-inline-size: 0;
+  justify-content: center;
+  align-items: center;
+  border: 1px solid transparent;
+  border-radius: .65rem;
+  color: var(--dock-muted);
+  cursor: pointer;
+}
+
+.becomes-cmd-action > svg {
+  flex: none;
+}
+
+.becomes-cmd-action:disabled {
+  opacity: .55;
+  cursor: default;
+}
+
+.becomes-cmd-action:not(:disabled):is(:hover, :focus-visible) {
+  color: var(--dock-ink);
+  background: var(--dock-hover);
+  border-color: var(--dock-line);
+}
+
+.becomes-cmd-action[aria-pressed="true"]:not(:disabled) {
+  color: var(--dock-field);
+  background: var(--dock-ink);
+}
+
+.becomes-cmd-action-label {
+  display: none;
+}
+
+.becomes-cmd-context {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .25rem .6rem;
+  padding: .1rem .3rem .35rem;
+  color: var(--dock-muted);
+  font-size: .78rem;
+}
+
+.becomes-cmd-selection {
+  display: inline-flex;
+  align-items: center;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  min-block-size: 2.25rem;
+  gap: .4rem;
+  padding-inline: .5rem;
+  border-radius: .5rem;
+  background: var(--dock-hover);
+  color: var(--dock-ink);
+  cursor: pointer;
+}
+
+.becomes-cmd-selection svg { flex: none; }
+.becomes-cmd-selection span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.becomes-cmd-header-picker {
+  position: relative;
+}
+
+.becomes-cmd-header-picker select {
+  min-block-size: 2.25rem;
+  padding-inline: .55rem 1.65rem;
+  border: 1px solid var(--dock-line);
+  border-radius: .5rem;
+  appearance: none;
+  background: var(--dock-field);
+  color: var(--dock-ink);
+  cursor: pointer;
+}
+
+.becomes-cmd-header-picker svg {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-end: .45rem;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.becomes-cmd-status {
+  padding: .35rem .5rem .1rem;
+  color: var(--dock-muted);
+  font-size: .78rem;
+  overflow-wrap: anywhere;
+}
+
+.becomes-cmd-activity {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .25rem .65rem;
+}
+
+.becomes-cmd-activity p { flex: 1 1 11rem; }
+.becomes-cmd-activity button { cursor: pointer; text-decoration: underline; text-underline-offset: .17em; }
+
+.becomes-cmd-launcher-position {
+  inset-inline-end: 1rem;
+  inset-block-end: max(1rem, env(safe-area-inset-bottom));
+}
+
+.becomes-cmd-launcher {
+  display: inline-flex;
+  min-block-size: 2.75rem;
+  align-items: center;
+  gap: .45rem;
+  padding-inline: .75rem;
+  border: 1px solid var(--dock-line);
+  border-radius: .8rem;
+  background: var(--dock-panel);
+  box-shadow: var(--dock-shadow);
+  color: var(--dock-ink);
+  font-size: .8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.becomes-cmd-dock button:focus-visible,
+.becomes-cmd-dock select:focus-visible,
+.becomes-cmd-launcher:focus-visible {
+  outline: 2px solid var(--dock-muted);
+  outline-offset: 2px;
+}
+
+@media (max-width: 19rem) {
+  .becomes-cmd-actions { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .becomes-cmd-command-icon { display: none; }
+}
+
+@media (min-width: 54rem) {
+  .becomes-cmd-controls {
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+  }
+
+  .becomes-cmd-command {
+    flex: 1;
+  }
+
+  .becomes-cmd-command input {
+    font-size: .875rem;
+  }
+
+  .becomes-cmd-actions {
+    display: flex;
+    flex: none;
+  }
+
+  .becomes-cmd-action {
+    padding-inline: .75rem;
+  }
+
+  .becomes-cmd-action-label {
+    display: grid;
+    grid-template-columns: 0fr;
+    margin-inline-start: 0;
+    opacity: 0;
+    font-size: .75rem;
+    font-weight: 550;
+    white-space: nowrap;
+  }
+
+  .becomes-cmd-action-label > span {
+    min-inline-size: 0;
+    overflow: hidden;
+  }
+
+  .becomes-cmd-action:not(:disabled):is(:focus-visible, [aria-pressed="true"]) .becomes-cmd-action-label {
+    grid-template-columns: 1fr;
+    margin-inline-start: .4rem;
+    opacity: 1;
+  }
+}
+
+@media (min-width: 54rem) and (hover: hover) and (pointer: fine) {
+  .becomes-cmd-action:not(:disabled):hover .becomes-cmd-action-label {
+    grid-template-columns: 1fr;
+    margin-inline-start: .4rem;
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .becomes-cmd-action { transition: color 140ms, background-color 140ms, border-color 140ms; }
+  .becomes-cmd-action-label { transition: grid-template-columns 200ms ease, margin-inline-start 200ms ease, opacity 140ms; }
+}

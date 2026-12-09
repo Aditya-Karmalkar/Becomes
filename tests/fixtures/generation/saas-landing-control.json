@@ -1,0 +1,315 @@
+{
+  "version": "2.0",
+  "siteId": "ctrl-saas-landing",
+  "artDirectionId": "hairline-grid",
+  "revision": 1,
+  "brandName": "Spanline",
+  "tagline": "Inspect slow database queries and upstream webhook stalls across production services.",
+  "surfaceMode": "hybrid",
+  "architecturePlan": "Restrained architectural grid landing page featuring live SDK trace inspector, 4-column unboxed engineering capabilities, contrast problem comparison, and standalone live trace queue.",
+  "designDNA": {
+    "mode": "light",
+    "canvas": "#FAFAFB",
+    "paper2": "#F2F4F7",
+    "surface": "#FFFFFF",
+    "raisedSurface": "#FFFFFF",
+    "text": "#12161F",
+    "mutedText": "#4B5565",
+    "subtleText": "#636E80",
+    "border": "#E2E6ED",
+    "borderStrong": "#C8D0DC",
+    "accent": "#1E40AF",
+    "accentHover": "#17328A",
+    "accentSoft": "#EFF4FF",
+    "accentBorder": "#B4C9FA",
+    "accentForeground": "#FFFFFF",
+    "displayFont": "geist",
+    "bodyFont": "geist",
+    "monoFont": "geist-mono",
+    "radiusStyle": "soft",
+    "backgroundStyle": "hairline-grid",
+    "density": "balanced",
+    "heroStyle": "centered-beam",
+    "visualConcept": "Calm hairline architectural stage showcasing real endpoint trace rows and fast filtering",
+    "referenceIds": ["dub-marketing", "magusd-agentlab-dev"]
+  },
+  "navigation": {
+    "items": [
+      { "id": "nav-home", "label": "Overview", "path": "/", "kind": "page" },
+      { "id": "nav-traces", "label": "Live Traces", "path": "/app", "kind": "page" },
+      { "id": "nav-docs", "label": "SDK Docs", "path": "/docs", "kind": "page" }
+    ],
+    "primaryCtaLabel": "Inspect Traces",
+    "primaryCtaPath": "/app"
+  },
+  "pages": [
+    {
+      "id": "page-saas-home",
+      "path": "/",
+      "title": "Overview",
+      "surfaceType": "marketing",
+      "root": {
+        "id": "root-saas-home",
+        "type": "Stack",
+        "props": {},
+        "children": [
+          {
+            "id": "saas-hero",
+            "type": "HeroStage",
+            "props": {
+              "eyebrow": "Endpoint latency profiler",
+              "headline": "Pinpoint slow endpoints before customers notice",
+              "subheadline": "Capture parameterized SQL spans, queue waits, and external HTTP timeouts from one lightweight middleware.",
+              "primaryCtaLabel": "Open Live Trace Queue",
+              "primaryCtaPath": "/app",
+              "secondaryCtaLabel": "Read SDK Guide",
+              "secondaryCtaPath": "/docs",
+              "heroStyle": "centered-beam",
+              "mockupTitle": "Spanline · Live Production Sample",
+              "mockupSubtitle": "Filter endpoint or span...",
+              "highlights": [
+                "Sub-millisecond instrumentation overhead",
+                "Zero SQL payload leaks by default",
+                "Export OpenTelemetry spans cleanly"
+              ],
+              "trustLogos": []
+            }
+          },
+          {
+            "id": "saas-features-4col",
+            "type": "FeatureBento",
+            "props": {
+              "eyebrow": "Built for production debugging",
+              "heading": "Every bottleneck isolated cleanly",
+              "subheading": "Four focused tools designed around how engineers actually investigate tail latency.",
+              "items": [
+                {
+                  "id": "f1",
+                  "title": "Parameterized SQL timelines",
+                  "description": "Group slow Postgres and MySQL calls by normalized query shape without storing user row values.",
+                  "metric": "<0.4ms hook"
+                },
+                {
+                  "id": "f2",
+                  "title": "Downstream webhook timing",
+                  "description": "Separate DNS lookup, TLS handshake, and upstream wait time on third-party payment or auth calls.",
+                  "metric": "p95 / p99"
+                },
+                {
+                  "id": "f3",
+                  "title": "Regression diffs on deploy",
+                  "description": "Compare route latency histograms between the last two commit SHAs in seconds.",
+                  "metric": "SHA diff"
+                },
+                {
+                  "id": "f4",
+                  "title": "Interactive JSON replay",
+                  "description": "Copy clean sanitized curl or TypeScript reproduction snippets straight from slow traces.",
+                  "metric": "Safe redaction"
+                }
+              ]
+            }
+          },
+          {
+            "id": "saas-compare",
+            "type": "ComparisonBlock",
+            "props": {
+              "eyebrow": "Signal over log noise",
+              "heading": "Stop grepping unstructured request logs",
+              "leftTitle": "Scattered Console Logs",
+              "leftPoints": [
+                "Timestamps drift across worker containers",
+                "No link between API route and slow SQL child query",
+                "High cardinality JSON blobs bloat monthly billing",
+                "Hard to isolate single p99 outlier requests"
+              ],
+              "rightTitle": "With Spanline",
+              "rightPoints": [
+                "Deterministic parent-to-child trace tree per request",
+                "Automatic query shape grouping with lock durations",
+                "Predictable span sampling capped per minute",
+                "One-click sanitized reproduction snippets"
+              ],
+              "testimonials": []
+            }
+          },
+          {
+            "id": "saas-cta",
+            "type": "CtaBand",
+            "props": {
+              "heading": "Inspect live sample spans in your browser",
+              "subheading": "Explore the interactive queue or browse the Node and TypeScript SDK docs.",
+              "primaryLabel": "Open Live Traces",
+              "primaryPath": "/app",
+              "secondaryLabel": "View SDK Docs",
+              "secondaryPath": "/docs",
+              "variant": "surface"
+            }
+          },
+          {
+            "id": "saas-footer",
+            "type": "Footer",
+            "props": {
+              "brandName": "Spanline",
+              "tagline": "Endpoint latency profiler — illustrative sample dataset.",
+              "columns": [
+                {
+                  "title": "Product",
+                  "links": [
+                    { "label": "Overview", "path": "/" },
+                    { "label": "Live Traces", "path": "/app" },
+                    { "label": "SDK Docs", "path": "/docs" }
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "page-saas-app",
+      "path": "/app",
+      "title": "Live Traces",
+      "surfaceType": "workspace",
+      "root": {
+        "id": "root-saas-app",
+        "type": "Stack",
+        "props": {},
+        "children": [
+          {
+            "id": "app-metrics",
+            "type": "MetricStrip",
+            "props": {
+              "title": "Endpoint Latency Telemetry (Sample)",
+              "subtitle": "Interactive trace records persisted per browser tab."
+            },
+            "datasetKey": "metrics"
+          },
+          {
+            "id": "app-table",
+            "type": "DataTableCrud",
+            "props": {
+              "title": "Captured Slow Traces",
+              "subtitle": "Filter by route, sort duration, or add a test span.",
+              "entityLabel": "Trace Span",
+              "allowCreate": true,
+              "searchPlaceholder": "Filter route or service..."
+            },
+            "datasetKey": "records"
+          },
+          {
+            "id": "app-footer",
+            "type": "Footer",
+            "props": {
+              "brandName": "Spanline",
+              "tagline": "Endpoint latency profiler.",
+              "columns": [{ "title": "Product", "links": [{ "label": "Overview", "path": "/" }] }]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "page-saas-docs",
+      "path": "/docs",
+      "title": "SDK Docs",
+      "surfaceType": "docs",
+      "root": {
+        "id": "root-saas-docs",
+        "type": "Stack",
+        "props": {},
+        "children": [
+          {
+            "id": "docs-reader",
+            "type": "DocsReader",
+            "props": {
+              "brandName": "Spanline",
+              "version": "v1.4",
+              "intro": "Attach parameterized request tracing in TypeScript or Node with zero global patching."
+            },
+            "datasetKey": "docsSections"
+          },
+          {
+            "id": "docs-footer",
+            "type": "Footer",
+            "props": {
+              "brandName": "Spanline",
+              "tagline": "Endpoint latency profiler.",
+              "columns": [{ "title": "Product", "links": [{ "label": "Overview", "path": "/" }] }]
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "datasets": {
+    "demoDisclaimer": "Sample telemetry spans — not connected to live production hosts.",
+    "metrics": [
+      { "id": "sm1", "label": "Median Route Time", "value": "38 ms", "delta": "-6 ms", "series": [48, 45, 44, 41, 39, 38] },
+      { "id": "sm2", "label": "p99 Tail Latency", "value": "412 ms", "delta": "DB lock", "series": [490, 470, 455, 430, 420, 412] },
+      { "id": "sm3", "label": "Slow Spans Flagged", "value": "4", "delta": ">250ms", "series": [7, 6, 6, 5, 4, 4] },
+      { "id": "sm4", "label": "Redacted Fields", "value": "100%", "delta": "Zero PII", "series": [100, 100, 100, 100, 100, 100] }
+    ],
+    "records": [
+      {
+        "id": "sp-1",
+        "name": "POST /api/invoices/reconcile",
+        "category": "Database Lock",
+        "owner": "billing-worker",
+        "date": "2026-12-05",
+        "amount": "642 ms",
+        "status": "Critical",
+        "stage": "review",
+        "notes": "Sequential row lock on invoice_ledger index during batch update."
+      },
+      {
+        "id": "sp-2",
+        "name": "GET /api/projects/summary",
+        "category": "N+1 Query",
+        "owner": "core-api",
+        "date": "2026-12-05",
+        "amount": "294 ms",
+        "status": "Warning",
+        "stage": "in-progress",
+        "notes": "Repeated per-item permission check loop (18 round-trips)."
+      },
+      {
+        "id": "sp-3",
+        "name": "POST /webhooks/carrier-sync",
+        "category": "External HTTP",
+        "owner": "edge-relay",
+        "date": "2026-12-05",
+        "amount": "518 ms",
+        "status": "Warning",
+        "stage": "in-progress",
+        "notes": "Upstream TLS negotiation exceeded 350ms threshold."
+      },
+      {
+        "id": "sp-4",
+        "name": "GET /api/health/readiness",
+        "category": "Fast Path",
+        "owner": "gateway",
+        "date": "2026-12-05",
+        "amount": "11 ms",
+        "status": "Healthy",
+        "stage": "done",
+        "notes": "Within target p95 envelope."
+      }
+    ],
+    "products": [],
+    "docsSections": [
+      {
+        "id": "doc-install",
+        "title": "Middleware Quickstart",
+        "summary": "Wrap your route handler with createSpanTracer() to emit structured child timings without mutating globals.",
+        "calloutKind": "note",
+        "calloutText": "Query parameters and authorization headers are stripped automatically before serialization.",
+        "codeTitle": "src/middleware/trace.ts",
+        "codeSnippet": "import { createSpanTracer } from \"@spanline/node\";\n\nexport const tracer = createSpanTracer({ slowThresholdMs: 250 });"
+      }
+    ],
+    "scheduleSlots": []
+  },
+  "summary": "Hand-designed Product-Led SaaS control fixture."
+}

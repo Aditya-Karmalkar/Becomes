@@ -1,0 +1,194 @@
+[
+  {
+    "id": "crm",
+    "prompt": "Recruitment CRM for hiring managers with candidate search, stage filter, detail drawer, and record editing",
+    "e2eMs": 22744,
+    "source": "groq",
+    "model": "openai/gpt-oss-120b",
+    "fallbackUsed": false,
+    "latencies": {
+      "stage1": 4568,
+      "stage2Pages": 4755,
+      "stage2Data": 13413,
+      "stage2Alternative": 3646
+    },
+    "repairs": [
+      "Synthesized sections for empty page /candidate/:id",
+      "Discarded weak initial composition (Initial composition triggered fallback); adopted alternative (groq)"
+    ],
+    "brandName": "TalentWeave",
+    "surfaceMode": "workspace",
+    "compositionPath": "fast",
+    "pageCount": 1,
+    "pages": [
+      {
+        "path": "/",
+        "surfaceType": "workspace",
+        "childTypes": [
+          "MetricStrip",
+          "DataTableCrud"
+        ]
+      }
+    ],
+    "detailDrawerWorks": true,
+    "calcLiveUpdates": null,
+    "consoleErrors": [],
+    "widths": {
+      "390": {
+        "overflow": false,
+        "seriousAxe": 0,
+        "axeIds": [],
+        "axeDetails": [],
+        "shot": "D:\\pbl\\Apps\\GenW\\docs\\screenshots\\verified\\live-crm-390.png"
+      },
+      "1440": {
+        "overflow": false,
+        "seriousAxe": 0,
+        "axeIds": [],
+        "axeDetails": [],
+        "shot": "D:\\pbl\\Apps\\GenW\\docs\\screenshots\\verified\\live-crm-1440.png"
+      }
+    }
+  },
+  {
+    "id": "saas",
+    "prompt": "Product-led SaaS landing page for engineering teams to trace slow API endpoints",
+    "e2eMs": 11682,
+    "source": "nvidia-nim",
+    "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+    "fallbackUsed": false,
+    "latencies": {
+      "stage1": 4785,
+      "stage2Pages": 5826,
+      "stage2Data": 6553
+    },
+    "repairs": [],
+    "brandName": "Tracepoint",
+    "surfaceMode": "hybrid",
+    "compositionPath": "fast",
+    "pageCount": 1,
+    "pages": [
+      {
+        "path": "/",
+        "surfaceType": "marketing",
+        "childTypes": [
+          "HeroStage",
+          "FeatureBento"
+        ]
+      }
+    ],
+    "detailDrawerWorks": null,
+    "calcLiveUpdates": null,
+    "consoleErrors": [],
+    "widths": {
+      "390": {
+        "overflow": false,
+        "seriousAxe": 0,
+        "axeIds": [],
+        "axeDetails": [],
+        "shot": "D:\\pbl\\Apps\\GenW\\docs\\screenshots\\verified\\live-saas-390.png"
+      },
+      "1440": {
+        "overflow": false,
+        "seriousAxe": 0,
+        "axeIds": [],
+        "axeDetails": [],
+        "shot": "D:\\pbl\\Apps\\GenW\\docs\\screenshots\\verified\\live-saas-1440.png"
+      }
+    }
+  },
+  {
+    "id": "calculator",
+    "prompt": "A tiny one-page calculator for planning shared meals",
+    "e2eMs": 11607,
+    "source": "nvidia-nim",
+    "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+    "fallbackUsed": false,
+    "latencies": {
+      "stage1": 3982,
+      "stage2Pages": 7389,
+      "stage2Data": 6493
+    },
+    "repairs": [],
+    "brandName": "PantryShare",
+    "surfaceMode": "interactive",
+    "compositionPath": "creative",
+    "pageCount": 1,
+    "pages": [
+      {
+        "path": "/",
+        "surfaceType": "interactive",
+        "childTypes": [
+          "Container",
+          "Stack"
+        ]
+      }
+    ],
+    "detailDrawerWorks": null,
+    "calcLiveUpdates": true,
+    "consoleErrors": [],
+    "widths": {
+      "390": {
+        "overflow": false,
+        "seriousAxe": 0,
+        "axeIds": [],
+        "axeDetails": [],
+        "shot": "D:\\pbl\\Apps\\GenW\\docs\\screenshots\\verified\\live-calculator-390.png"
+      },
+      "1440": {
+        "overflow": false,
+        "seriousAxe": 0,
+        "axeIds": [],
+        "axeDetails": [],
+        "shot": "D:\\pbl\\Apps\\GenW\\docs\\screenshots\\verified\\live-calculator-1440.png"
+      }
+    }
+  },
+  {
+    "id": "museum",
+    "prompt": "An interactive museum of forgotten everyday sounds with clickable artifacts and audio-style visual exhibits",
+    "e2eMs": 17725,
+    "source": "nvidia-nim",
+    "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+    "fallbackUsed": false,
+    "latencies": {
+      "stage1": 3998,
+      "stage2Pages": 13501,
+      "stage2Data": 6848
+    },
+    "repairs": [],
+    "brandName": "Echo Archive",
+    "surfaceMode": "interactive",
+    "compositionPath": "creative",
+    "pageCount": 1,
+    "pages": [
+      {
+        "path": "/",
+        "surfaceType": "interactive",
+        "childTypes": [
+          "Container",
+          "Section"
+        ]
+      }
+    ],
+    "detailDrawerWorks": null,
+    "calcLiveUpdates": null,
+    "consoleErrors": [],
+    "widths": {
+      "390": {
+        "overflow": false,
+        "seriousAxe": 0,
+        "axeIds": [],
+        "axeDetails": [],
+        "shot": "D:\\pbl\\Apps\\GenW\\docs\\screenshots\\verified\\live-museum-390.png"
+      },
+      "1440": {
+        "overflow": false,
+        "seriousAxe": 0,
+        "axeIds": [],
+        "axeDetails": [],
+        "shot": "D:\\pbl\\Apps\\GenW\\docs\\screenshots\\verified\\live-museum-1440.png"
+      }
+    }
+  }
+]

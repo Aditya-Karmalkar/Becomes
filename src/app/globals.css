@@ -1,26 +1,248 @@
+/* Hallmark · v2.0.0 · genre: modern-minimal · theme: custom-orange-ascii · posture: restrained · hero: corridor */
+/* Hallmark · pre-emit critique: P5 H5 E5 S5 R5 V5 · weakest: R, dense ASCII field must stay quiet behind copy; kept glyphs neutral at rest and orange only on hover */
+/* Hallmark · waive 38iii · final word 'become?' accented in signal orange once in the hero · matches user-supplied hero reference */
+
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* Paper & Surfaces (tinted toward warm orange-neutral, chroma >= 0.005) */
+  --color-paper: oklch(98.6% 0.005 42);
+  --color-paper-2: oklch(96.6% 0.008 42);
+  --color-surface: oklch(99.5% 0.003 42);
+  --color-ink: oklch(18% 0.012 42);
+  --color-ink-muted: oklch(46% 0.012 42);
+  --color-ink-subtle: oklch(62% 0.01 42);
+
+  /* Hairlines & Rules */
+  --color-rule: oklch(91% 0.007 42);
+  --color-rule-strong: oklch(84% 0.01 42);
+
+  /* Semantic Status & Code Block Tokens */
+  --color-code-bg: oklch(18% 0.025 256);
+  --color-code-ink: oklch(97% 0.006 250);
+  --color-code-rule: oklch(30% 0.025 256);
+  --color-status-ok: oklch(48% 0.14 150);
+  --color-status-ok-soft: oklch(96% 0.03 150);
+  --color-status-warn: oklch(62% 0.16 70);
+  --color-status-warn-soft: oklch(97% 0.03 78);
+  --color-status-danger: oklch(54% 0.2 25);
+  --color-status-danger-soft: oklch(96% 0.03 25);
+  --color-scenic-sky: oklch(94% 0.02 242);
+  --color-scenic-meadow: oklch(84% 0.045 135);
+  --color-stage-night: oklch(11% 0.025 262);
+  --color-stage-ink: oklch(99% 0.003 250);
+
+  /* Signal Orange Accent (hover micro-glyphs, primary CTA, active focus) */
+  --color-accent: oklch(63% 0.21 38);
+  --color-accent-hover: oklch(57% 0.22 38);
+  --color-accent-soft: oklch(95% 0.04 38);
+  --color-accent-border: oklch(72% 0.16 38);
+  --color-accent-ink: oklch(99% 0.005 38);
+
+  /* Landing Cobalt-Horizon Surface Tokens */
+  --landing-accent: oklch(72% 0.17 248);
+  --landing-rule: oklch(86% 0.04 248);
+  --landing-subtle: oklch(76% 0.03 252);
+  --landing-bg: oklch(11% 0.025 262);
+  --landing-ink: oklch(98% 0.005 245);
+  --landing-ink-muted: oklch(78% 0.03 252);
+  --landing-horizon-ink: oklch(26% 0.04 256);
+  --landing-placeholder: oklch(48% 0.03 254);
+  --landing-card: oklch(95% 0.018 245 / 0.88);
+  --landing-card-border: oklch(100% 0 0 / 0.65);
+  --landing-pill: oklch(99% 0.006 245 / 0.72);
+  --landing-pill-hover: oklch(100% 0 0 / 0.92);
+  --landing-pill-border: oklch(84% 0.025 250 / 0.7);
+  --landing-cta: oklch(13% 0.03 262);
+  --landing-cta-hover: oklch(20% 0.04 262);
+  --landing-cta-ink: oklch(98% 0.005 245);
+  --shadow-landing-card: 0 24px 64px -16px oklch(18% 0.08 260 / 0.45);
+  --shadow-landing-cta: inset 0 1px 0 oklch(100% 0 0 / 0.22), 0 4px 12px oklch(12% 0.04 262 / 0.35);
+
+  /* Typography */
+  --font-display: var(--font-jakarta), "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-body: var(--font-dm-sans), "DM Sans", system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), "JetBrains Mono", ui-monospace, monospace;
+
+  /* Type Scale */
+  --text-display: clamp(3rem, 5.8vw, 5.25rem);
+  --text-section: clamp(1.75rem, 3vw, 2.75rem);
+  --text-title: 1.25rem;
+  --text-lead: clamp(1.0625rem, 1.3vw, 1.1875rem);
+  --text-md: 1rem;
+  --text-sm: 0.875rem;
+
+  /* Spacing Scale */
+  --space-3xs: 2px;
+  --space-2xs: 4px;
+  --space-xs: 8px;
+  --space-sm: 12px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 40px;
+  --space-2xl: 64px;
+  --space-3xl: 96px;
+
+  /* Radii */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-pill: 9999px;
+
+  /* Container */
+  --container-max: 1440px;
+  --gutter: clamp(16px, 4vw, 64px);
+
+  /* Motion */
+  --dur-micro: 120ms;
+  --dur-short: 220ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Shadow */
+  --shadow-card: 0 12px 32px -8px oklch(20% 0.015 25 / 0.08), 0 0 0 1px var(--color-rule);
+  --shadow-soft: 0 2px 8px oklch(20% 0.01 25 / 0.04);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-paper: var(--color-paper);
+  --color-paper-2: var(--color-paper-2);
+  --color-surface: var(--color-surface);
+  --color-ink: var(--color-ink);
+  --color-ink-muted: var(--color-ink-muted);
+  --color-ink-subtle: var(--color-ink-subtle);
+  --color-rule: var(--color-rule);
+  --color-rule-strong: var(--color-rule-strong);
+  --color-accent: var(--color-accent);
+  --color-accent-hover: var(--color-accent-hover);
+  --color-accent-soft: var(--color-accent-soft);
+  --color-accent-border: var(--color-accent-border);
+  --color-accent-ink: var(--color-accent-ink);
+  --font-display: var(--font-display);
+  --font-sans: var(--font-body);
+  --font-mono: var(--font-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+html,
+body {
+  overflow-x: clip;
+  background-color: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-body);
+  font-size: var(--text-md);
+  line-height: 1.55;
+  scrollbar-color: var(--color-rule-strong) var(--color-paper);
+  -webkit-font-smoothing: antialiased;
+}
+
+button:active:not(:disabled),
+a:active {
+  transform: translateY(1px);
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  overflow-wrap: break-word;
+  min-width: 0;
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  input:focus-visible,
+  textarea:focus-visible {
+    outline: none;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+::selection {
+  background-color: var(--color-accent-soft);
+  color: var(--color-ink);
+}
+
+@keyframes section-enter {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-section-enter {
+  animation: section-enter 380ms var(--ease-out) both;
+}
+
+@keyframes marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(calc(-100% - var(--gap)));
+  }
+}
+
+@keyframes marquee-vertical {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(calc(-100% - var(--gap)));
+  }
+}
+
+.animate-marquee {
+  animation: marquee var(--duration, 32s) linear infinite;
+}
+
+.animate-marquee-reverse {
+  animation: marquee var(--duration, 32s) linear infinite reverse;
+}
+
+.animate-marquee-vertical {
+  animation: marquee-vertical var(--duration, 32s) linear infinite;
+}
+
+.animate-marquee-vertical-reverse {
+  animation: marquee-vertical var(--duration, 32s) linear infinite reverse;
+}
+
+.group:hover .animate-marquee,
+.group:hover .animate-marquee-reverse,
+.group:hover .animate-marquee-vertical,
+.group:hover .animate-marquee-vertical-reverse,
+.group:focus-within .animate-marquee,
+.group:focus-within .animate-marquee-reverse,
+.group:focus-within .animate-marquee-vertical,
+.group:focus-within .animate-marquee-vertical-reverse {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.becomes-landing {
+  --color-accent: var(--landing-accent);
+  --color-rule: var(--landing-rule);
+  --color-ink-subtle: var(--landing-subtle);
+  background-color: var(--landing-bg);
+  color: var(--landing-ink);
 }

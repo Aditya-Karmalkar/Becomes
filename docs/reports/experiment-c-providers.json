@@ -1,0 +1,143 @@
+[
+  {
+    "brief": "crm",
+    "gem31Lite": {
+      "ok": true,
+      "latencyMs": 2043,
+      "inTok": 288,
+      "outTok": 477,
+      "brand": "TalentFlow",
+      "surface": "workspace",
+      "direction": "Professional, clean, and data-dense interface optimized for high-velocity recruitment",
+      "signature": "Clean typography with high-contrast status indicators",
+      "pagesCount": 2
+    },
+    "nim120b": {
+      "ok": true,
+      "latencyMs": 3623,
+      "inTok": 303,
+      "outTok": 382,
+      "brand": "HireFlow",
+      "surface": "workspace",
+      "direction": "Clean, data-dense hiring workspace with high scannability and crisp typography",
+      "signature": "Monospace accent headers paired with neutral geometric body text; subtle stage-color chips",
+      "pagesCount": 1
+    },
+    "groq120b": {
+      "ok": true,
+      "latencyMs": 2620,
+      "inTok": 378,
+      "outTok": 914,
+      "brand": "HireFlow",
+      "surface": "workspace",
+      "direction": "modern and efficient",
+      "signature": "professional",
+      "pagesCount": 4
+    },
+    "groqQwen27b": {
+      "ok": true,
+      "latencyMs": 2039,
+      "inTok": 309,
+      "outTok": 818,
+      "brand": "TalentFlow",
+      "surface": "workspace",
+      "direction": "Clean, data-dense workspace with clear hierarchy and fast interaction patterns",
+      "signature": "Left sidebar navigation, main content area with filterable table, right-side detail drawer",
+      "pagesCount": 3
+    }
+  },
+  {
+    "brief": "saas",
+    "gem31Lite": {
+      "ok": true,
+      "latencyMs": 1763,
+      "inTok": 283,
+      "outTok": 435,
+      "brand": "TraceFlow",
+      "surface": "marketing",
+      "direction": "Technical, precise, and high-performance",
+      "signature": "Monospaced accents with high-contrast data visualization",
+      "pagesCount": 1
+    },
+    "nim120b": {
+      "ok": true,
+      "latencyMs": 4804,
+      "inTok": 298,
+      "outTok": 456,
+      "brand": "TraceFlow",
+      "surface": "marketing",
+      "direction": "Developer-centric minimalism with terminal-inspired precision and clean data visualization",
+      "signature": "Monospace headers paired with geometric sans-serif body, high-contrast accent for trace spans, subtle grid background",
+      "pagesCount": 1
+    },
+    "groq120b": {
+      "ok": true,
+      "latencyMs": 2366,
+      "inTok": 373,
+      "outTok": 990,
+      "brand": "TraceAPI",
+      "surface": "marketing",
+      "direction": "Product-led SaaS landing page for engineering teams",
+      "signature": "Modern minimal with data-centric visuals",
+      "pagesCount": 1
+    },
+    "groqQwen27b": {
+      "ok": true,
+      "latencyMs": 1951,
+      "inTok": 304,
+      "outTok": 887,
+      "brand": "TraceKit",
+      "surface": "marketing",
+      "direction": "Precision engineering aesthetic with data-dense visualizations, clean technical typography, and a focus on performance metrics and latency visualization.",
+      "signature": "Animated latency waterfall charts, monospace code snippets, and real-time trace visualization components that convey technical credibility and speed.",
+      "pagesCount": 1
+    }
+  },
+  {
+    "brief": "unconventional",
+    "gem31Lite": {
+      "ok": true,
+      "latencyMs": 11299,
+      "inTok": 285,
+      "outTok": 516,
+      "brand": "Echoes of the Mundane",
+      "surface": "interactive",
+      "direction": "Nostalgic, minimalist, and tactile",
+      "signature": "High-fidelity audio visualization with grainy, analog-inspired textures",
+      "pagesCount": 2
+    },
+    "nim120b": {
+      "ok": true,
+      "latencyMs": 13674,
+      "inTok": 299,
+      "outTok": 687,
+      "brand": "Echo Archive",
+      "surface": "interactive",
+      "direction": "Nostalgic sonic archaeology meets modern interactive museum design; artifacts emerge from silence with subtle motion and sound-reactive visuals",
+      "signature": "Minimalist museum interface with waveform-inspired dividers, clickable artifact cards that expand into immersive sound exhibits, and a floating audio player that persists across navigation",
+      "pagesCount": 4
+    },
+    "groq120b": {
+      "ok": true,
+      "latencyMs": 1864,
+      "inTok": 374,
+      "outTok": 752,
+      "brand": "Echo Museum",
+      "surface": "interactive",
+      "direction": "Create an immersive audio‑visual experience that evokes nostalgia and curiosity.",
+      "signature": "Echoes of the Everyday",
+      "pagesCount": 4
+    },
+    "groqQwen27b": {
+      "ok": true,
+      "latencyMs": 2186,
+      "inTok": 305,
+      "outTok": 999,
+      "brand": "Echo Archive",
+      "surface": "interactive",
+      "direction": "Dark, atmospheric, tactile, and nostalgic. The interface should feel like a dimly lit museum at night, where each artifact is a physical object that responds to interaction with visual waveforms and subtle animations. The design prioritizes immersion and sensory recall, using sound-reactive visual elements to make the intangible (sound) feel tangible.",
+      "signature": "Sound-reactive visual waveforms, tactile artifact cards with hover states that simulate physical interaction, and a dark, moody palette that evokes nostalgia and quiet contemplation.",
+      "pagesCount": 4
+    }
+  }
+]

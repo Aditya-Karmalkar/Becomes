@@ -1,0 +1,85 @@
+[
+  {
+    "requestedProvider": "nvidia-nim",
+    "actualProvider": "nvidia-nim",
+    "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+    "wallMs": 11687,
+    "stage2PagesMs": 11593,
+    "fallbackUsed": false,
+    "checksPassed": 10,
+    "checksTotal": 10,
+    "failedChecks": [],
+    "pageCount": 2,
+    "pages": [
+      {
+        "path": "/",
+        "childTypes": [
+          "HeroStage",
+          "FeatureBento",
+          "ComparisonBlock",
+          "CtaBand",
+          "Footer"
+        ]
+      },
+      {
+        "path": "/app",
+        "childTypes": [
+          "MetricStrip",
+          "DataTableCrud"
+        ]
+      }
+    ]
+  },
+  {
+    "requestedProvider": "groq",
+    "actualProvider": "groq",
+    "model": "openai/gpt-oss-120b",
+    "wallMs": 5668,
+    "stage2PagesMs": 5654,
+    "fallbackUsed": false,
+    "checksPassed": 10,
+    "checksTotal": 10,
+    "failedChecks": [],
+    "pageCount": 1,
+    "pages": [
+      {
+        "path": "/",
+        "childTypes": [
+          "HeroStage",
+          "FeatureBento",
+          "Section"
+        ]
+      }
+    ]
+  },
+  {
+    "requestedProvider": "gemini",
+    "actualProvider": "gemini",
+    "model": "gemini-3.1-flash-lite-preview",
+    "wallMs": 4508,
+    "stage2PagesMs": 4494,
+    "fallbackUsed": false,
+    "checksPassed": 10,
+    "checksTotal": 10,
+    "failedChecks": [],
+    "pageCount": 2,
+    "pages": [
+      {
+        "path": "/",
+        "childTypes": [
+          "HeroStage",
+          "FeatureBento",
+          "CtaBand",
+          "Footer"
+        ]
+      },
+      {
+        "path": "/app",
+        "childTypes": [
+          "MetricStrip",
+          "DataTableCrud"
+        ]
+      }
+    ]
+  }
+]

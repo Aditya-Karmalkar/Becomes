@@ -12,6 +12,8 @@
 
 # testing
 /coverage
+/playwright-report/
+/test-results/
 
 # next.js
 /.next/
@@ -32,9 +34,16 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+!.env.example
 
 # vercel
 .vercel
+
+# Local design references and agent tooling
+/archive/
+/.agents/
+/.mcp.json
+/skills-lock.json
 
 # typescript
 *.tsbuildinfo

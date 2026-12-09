@@ -1,0 +1,134 @@
+import { normalizeRoutePath, type PageSpecV2, type SiteSpecV2, type UINode } from "@/engine/schemas/siteV2";
+import { listNodes } from "@/engine/editing/editTargets";
+
+export function hasUsableRecoveryPages(site: SiteSpecV2, incompletePaths: string[]): boolean {
+  return incompletePaths.length > 0 && incompletePaths.every((path) => {
+    const page = site.pages.find((candidate) => candidate.path === path) ??
+      site.pages.find((candidate) => candidate.path === "/" && candidate.root.id === "recovery-root");
+    return page?.root.id === "recovery-root" && Boolean(page.root.children?.some((node) =>
+      node.id === "evaluation-0" || node.id === "recovery-overview-0" || node.id === "recovery-api-guide"));
+  });
+}
+
+export function completeEnterpriseHomepage(site: SiteSpecV2, brief: string) {
+  const home = site.pages.find((page) => page.path === "/" && ["marketing", "hybrid"].includes(page.surfaceType));
+  if (!home?.root.children?.length) return;
+  const nodes = listNodes(home.root);
+  const ids = new Set(nodes.map((node) => node.id));
+  const makeId = (base: string) => {
+    let id = base;
+    for (let n = 2; ids.has(id); n++) id = base + "-" + n;
+    ids.add(id);
+    return id;
+  };
+  const finance = /\b(?:spend|treasury|expense|corporate cards)\b/i.test(brief + " " + site.tagline);
+  const topics = [
+    { title: "Platform architecture", match: /architecture|how it works|platform overview/i,
+      detail: finance ? "Follow a purchase from the cardholder through policy checks, approval, receipt collection, and reconciliation." : "Follow a request from intake through review and into the system that records the outcome." },
+    { title: "Deployment and integrations", match: /deployment|rollout|integration|implementation/i,
+      detail: finance ? "For a pilot, choose one spend category, agree who owns exceptions, and verify which transaction fields your accounting team needs." : "For a pilot, select one team, identify the systems it needs to connect, and agree on the handoff and review steps." },
+  ];
+  const sections = home.root.children;
+  const insert = (section: UINode) => {
+    const footer = sections.findIndex((node) => node.type === "Footer");
+    sections.splice(footer < 0 ? sections.length : footer, 0, section);
+  };
+  const anchors = topics.map(({ title, match, detail }, index) => {
+    const existing = sections.find((section) => {
+      const content = listNodes(section);
+      return !content.some((node) => node.type === "ProductMockupStage" || (node.type === "Heading" && node.props.role === "display")) &&
+        content.some((node) => node.type === "Heading" && typeof node.props.text === "string" && match.test(node.props.text)) &&
+        content.some((node) => node.type === "Text" && typeof node.props.text === "string" && node.props.text.trim().length >= 32);
+    });
+    if (existing) return existing.id;
+    const id = makeId(title.toLowerCase().replace(/ /g, "-"));
+    const visual: UINode = index === 0
+      ? { id: makeId(id + "-workflow"), type: "Grid", layout: { columns: 3, gap: "md" }, props: {},
+          children: (finance ? [
+            ["Assign a card", "Choose a cardholder and the spend policy that applies."],
+            ["Review the purchase", "Inspect exceptions and attach the receipt to the transaction."],
+            ["Reconcile the record", "Check the amount, category, and evidence before posting."],
+          ] : [
+            ["Capture", "Record the request and the information the reviewer needs."],
+            ["Review", "Assign an owner and resolve exceptions before handoff."],
+            ["Record", "Verify that the final outcome is visible in the destination system."],
+          ]).map(([title, body], i) => ({ id: makeId(id + "-step-" + i), type: "Card", props: { title, body } })) }
+      : { id: makeId(id + "-questions"), type: "FaqAccordion", props: { heading: "Questions for a pilot", items: [
+          { q: "Where should we start?", a: "Pick one team and a recurring workflow. Agree on who owns each decision before inviting more users." },
+          { q: "What should we validate before rollout?", a: "Use example records to check required fields, approval steps, exception handling, and the handoff to your existing systems." },
+        ] } };
+    insert({
+      id, type: "Section", props: {}, layout: { edge: "rule" }, children: [
+        { id: makeId(id + "-content"), type: "Container", props: {}, children: [
+          { id: makeId(id + "-heading"), type: "Heading", props: { role: "section", text: title } },
+          { id: makeId(id + "-detail"), type: "Text", props: { text: detail } },
+          visual,
+        ] },
+      ],
+    });
+    return id;
+  });
+  const buttons = nodes.filter((node) => node.type === "Button");
+  const routes = new Set(site.pages.map((page) => page.path));
+  const isContact = (label: string) => /\b(?:sales|demo|contact)\b/i.test(label);
+  let contact = nodes.find((node) => node.type === "ContactForm")?.id;
+  if (!contact && buttons.some((node) => isContact(String(node.props.label ?? "")))) {
+    contact = makeId("evaluation-contact");
+    insert({ id: contact, type: "ContactForm",
+      props: { heading: "Plan an evaluation", submitLabel: "Try the request form" } });
+  }
+  for (const { props } of buttons) {
+    const path = typeof props.path === "string" ? props.path : "";
+    const label = String(props.label ?? "");
+    const anchor = /^(?:\/)?#(.+)$/.exec(path)?.[1];
+    if (anchor ? ids.has(anchor) : path && path !== "/" && routes.has(normalizeRoutePath(path))) continue;
+    if (contact && isContact(label)) props.path = "#" + contact;
+    else if (/\b(?:docs|documentation|integration|security|deployment)\b/i.test(label)) {
+      props.label = "View deployment details";
+      props.path = "#" + anchors[1];
+    }
+  }
+  if (!nodes.some((node) => node.type === "Footer")) {
+    const links = topics.map(({ title }, index) => ({ label: title, path: "#" + anchors[index] }));
+    if (contact) links.push({ label: "Plan an evaluation", path: "#" + contact });
+    sections.push({ id: makeId("evaluation-footer"), type: "Footer", props: {
+      columns: [{ title: "Evaluation", links }],
+    } });
+  }
+  if (sections.length > 16) {
+    const remainder = sections.splice(15);
+    sections.push({ id: makeId("evaluation-sections"), type: "Stack", props: {}, children: remainder });
+  }
+}
+
+const wrappers = new Set(["Stack", "Section", "Container", "Grid", "Split", "Cluster"]);
+const supporting = new Set(["Heading", "Text", "Button", "Badge", "Divider", "Footer"]);
+
+/** Count actual body content, independent of how many wrappers the composer emitted. */
+export function isIntroOnlyHomepage(page: PageSpecV2): boolean {
+  if (page.path !== "/" || !["marketing", "hybrid"].includes(page.surfaceType)) return false;
+
+  const body = (node: UINode): UINode[] =>
+    wrappers.has(node.type) ? (node.children ?? []).flatMap(body) : [node];
+  const content = body(page.root);
+  if (content.some((node) => {
+    if (node.type === "Card") return Boolean(node.props.body || node.children?.length);
+    return !supporting.has(node.type);
+  })) return false;
+
+  // An editorial page can use text to explain the product. Copy inside the
+  // opening alone does not count as a second section, even across paragraphs.
+  const sections = (page.root.children ?? []).filter((node) =>
+    node.type === "Section" || node.type === "Container"
+  );
+  const hasBodyCopy = sections.slice(1).some((section) => body(section).some((node) =>
+    node.type === "Text" && typeof node.props.text === "string" && node.props.text.trim().length >= 32
+  ));
+  const headingCount = content.filter((node) =>
+    node.type === "Heading" && typeof node.props.text === "string" && node.props.text.trim()
+  ).length;
+  const hasCopy = content.some((node) =>
+    node.type === "Text" && typeof node.props.text === "string" && node.props.text.trim().length >= 32
+  );
+  return !hasBodyCopy && !(headingCount > 1 && hasCopy);
+}

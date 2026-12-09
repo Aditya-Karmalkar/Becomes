@@ -1,0 +1,232 @@
+{
+  "version": "2.0",
+  "siteId": "ctrl-unconventional-museum",
+  "artDirectionId": "editorial-serif",
+  "revision": 1,
+  "brandName": "Archive of Quiet Things",
+  "tagline": "An interactive visual and typographic monograph cataloging disappearing mechanical everyday sounds.",
+  "surfaceMode": "editorial",
+  "architecturePlan": "NOTE: Current baseline V2 schema lacks Creative primitive nodes (MetricFigure, InteractiveControl, EssayStack), so this baseline control approximates an editorial archive using InteractiveTabs, FaqAccordion, and Footer without pricing or fake logos. Phase C Creative Path replaces this rigid shell.",
+  "designDNA": {
+    "mode": "light",
+    "canvas": "#F7F4EE",
+    "paper2": "#EFEAE0",
+    "surface": "#FCFBF8",
+    "raisedSurface": "#FCFBF8",
+    "text": "#1D1B18",
+    "mutedText": "#544F47",
+    "subtleText": "#6C665C",
+    "border": "#DDD6C9",
+    "borderStrong": "#C5BCA9",
+    "accent": "#8C3B22",
+    "accentHover": "#702D18",
+    "accentSoft": "#F7EBE6",
+    "accentBorder": "#DEB8AB",
+    "accentForeground": "#FFFFFF",
+    "displayFont": "fraunces",
+    "bodyFont": "dm-sans",
+    "monoFont": "jetbrains-mono",
+    "radiusStyle": "sharp",
+    "backgroundStyle": "solid",
+    "density": "airy",
+    "heroStyle": "scenic-horizon",
+    "visualConcept": "Editorial catalog with serif typography, warm paper ground, interactive artifact index, and zero pricing or SaaS widgets",
+    "referenceIds": ["haven-softwarehouse-editorial"]
+  },
+  "navigation": {
+    "items": [
+      { "id": "nav-exhibit", "label": "Exhibition", "path": "/", "kind": "page" },
+      { "id": "nav-catalog", "label": "Field Notes", "path": "/notes", "kind": "page" }
+    ],
+    "primaryCtaLabel": "Read Field Notes",
+    "primaryCtaPath": "/notes"
+  },
+  "pages": [
+    {
+      "id": "page-museum-home",
+      "path": "/",
+      "title": "Exhibition",
+      "surfaceType": "editorial",
+      "root": {
+        "id": "root-museum-home",
+        "type": "Stack",
+        "props": {},
+        "children": [
+          {
+            "id": "museum-hero",
+            "type": "HeroStage",
+            "props": {
+              "eyebrow": "Monograph 01 · Acoustic Memory",
+              "headline": "What did kitchens sound like before silent touchscreens?",
+              "subheadline": "A catalog of rotary dials, mechanical kitchen timers, cassette eject springs, and cast-iron radiators documented before they vanish.",
+              "primaryCtaLabel": "Browse Sound Artifacts",
+              "primaryCtaPath": "/notes",
+              "heroStyle": "scenic-horizon",
+              "highlights": [],
+              "trustLogos": []
+            }
+          },
+          {
+            "id": "museum-tabs",
+            "type": "InteractiveTabs",
+            "props": {
+              "eyebrow": "Selected Artifacts",
+              "heading": "Inspect mechanical sound profiles",
+              "tabs": [
+                {
+                  "id": "rotary-dial",
+                  "label": "1974 Rotary Dial",
+                  "title": "Brass governor gear return click",
+                  "description": "Each digit spun back at a steady 10 pulses per second, creating an unmistakable rhythmic stutter across bakelite casing.",
+                  "bullets": [
+                    "Peak frequency: 1.8 kHz crisp transient",
+                    "Duration per dial pull: 0.4s to 1.1s",
+                    "Mechanism: Centrifugal brass governor"
+                  ],
+                  "previewMetric": "10 PPS"
+                },
+                {
+                  "id": "split-flap",
+                  "label": "Split-Flap Board",
+                  "title": "Cascading Solari departure ripple",
+                  "description": "Fifty rotating PVC leaves dropping against a steel retainer wire signaled schedule updates across entire concourses.",
+                  "bullets": [
+                    "Cascade length: 1.6s simultaneous flip",
+                    "Peak impulse: 71 dB at 2 meters",
+                    "Mechanism: Stepper cam + leaf drum"
+                  ],
+                  "previewMetric": "71 dB"
+                },
+                {
+                  "id": "cassette-deck",
+                  "label": "Spring Cassette Door",
+                  "title": "Viscous damped gear-latch clack",
+                  "description": "Pushing Eject disengaged the capstan flywheel with a hollow plastic snap followed by a greased silicone slow-open hum.",
+                  "bullets": [
+                    "Primary thump: 240 Hz casing resonance",
+                    "Latch release force: ~4.2 N",
+                    "Mechanism: Leaf spring + oil damper"
+                  ],
+                  "previewMetric": "240 Hz"
+                }
+              ]
+            }
+          },
+          {
+            "id": "museum-faq",
+            "type": "FaqAccordion",
+            "props": {
+              "heading": "Curatorial Methodology",
+              "items": [
+                {
+                  "q": "Do these browser cards play live studio recordings?",
+                  "a": "This local editorial preview documents acoustic profiles textually and visually; real audio playback requires licensed WAV/MP3 recordings attached per exhibit."
+                },
+                {
+                  "q": "Why omit pricing tiers or SaaS feature grids here?",
+                  "a": "An exhibition archive communicates atmosphere, measurements, and mechanical stories without conversion banners."
+                }
+              ]
+            }
+          },
+          {
+            "id": "museum-footer",
+            "type": "Footer",
+            "props": {
+              "brandName": "Archive of Quiet Things",
+              "tagline": "Curated typographic archive of everyday mechanical sounds.",
+              "columns": [
+                {
+                  "title": "Catalog",
+                  "links": [
+                    { "label": "Exhibition", "path": "/" },
+                    { "label": "Field Notes", "path": "/notes" }
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "page-museum-notes",
+      "path": "/notes",
+      "title": "Field Notes",
+      "surfaceType": "editorial",
+      "root": {
+        "id": "root-museum-notes",
+        "type": "Stack",
+        "props": {},
+        "children": [
+          {
+            "id": "museum-table",
+            "type": "DataTableCrud",
+            "props": {
+              "title": "Indexed Sound Objects",
+              "subtitle": "Search catalog entries or log a remembered domestic sound.",
+              "entityLabel": "Artifact",
+              "allowCreate": true,
+              "searchPlaceholder": "Filter mechanism or era..."
+            },
+            "datasetKey": "records"
+          },
+          {
+            "id": "museum-notes-footer",
+            "type": "Footer",
+            "props": {
+              "brandName": "Archive of Quiet Things",
+              "tagline": "Illustrative museum catalog.",
+              "columns": [{ "title": "Catalog", "links": [{ "label": "Exhibition", "path": "/" }] }]
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "datasets": {
+    "demoDisclaimer": "Curatorial sample entries — illustrative local preview.",
+    "metrics": [
+      { "id": "am1", "label": "Cataloged Objects", "value": "3", "delta": "1958–1994", "series": [1, 1, 2, 2, 3, 3] }
+    ],
+    "records": [
+      {
+        "id": "art-1",
+        "name": "Rotary Governor Dial · Western Electric 500",
+        "category": "Telephony",
+        "owner": "1974",
+        "date": "2026-12-01",
+        "amount": "10 pulses/s",
+        "status": "Archived",
+        "stage": "done",
+        "notes": "Distinct asymmetric wind-up vs governed return buzz."
+      },
+      {
+        "id": "art-2",
+        "name": "Solari Split-Flap Concourse Board",
+        "category": "Transit",
+        "owner": "1968",
+        "date": "2026-12-02",
+        "amount": "71 dB peak",
+        "status": "Archived",
+        "stage": "done",
+        "notes": "Acoustic wave rippling outward as gate letters flip."
+      },
+      {
+        "id": "art-3",
+        "name": "Damped Spring Cassette Eject Mechanism",
+        "category": "Audio Hardware",
+        "owner": "1986",
+        "date": "2026-12-03",
+        "amount": "240 Hz",
+        "status": "Field Note",
+        "stage": "review",
+        "notes": "Mechanical detent snap before smooth damped opening."
+      }
+    ],
+    "products": [],
+    "docsSections": [],
+    "scheduleSlots": []
+  },
+  "summary": "Hand-designed unconventional editorial archive baseline fixture."
+}

@@ -1,36 +1,57 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Becomes
 
-## Getting Started
+Becomes is a website generation workspace built with Next.js.
 
-First, run the development server:
+## Project layout
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+- `src/app/` — routes, layouts, API endpoints, and development pages
+- `src/components/` — shared interface components
+- `src/engine/` — generation, design, provider, and rendering logic
+- `src/lib/` — shared utilities and catalogs
+- `tests/` — unit and end-to-end tests, plus fixtures
+- `config/` — Vitest and Playwright configuration
+- `docs/` — project notes, design references, and reports
+- `scripts/` — maintenance and experiment scripts
+- `archive/` — local templates and reference material, excluded from Git
+
+Next.js and package manager files that tools discover from the project root stay there, alongside environment files and project instructions.
+
+## Development
+
+Install dependencies with `pnpm install`, then start the dev server with `pnpm dev`.
+
+Run unit tests with `pnpm test`, end-to-end tests with `pnpm test:e2e`, and lint with `pnpm lint`.
+
+## Zero-cost deployment
+
+Use Vercel Hobby for a personal, non-commercial deployment. The built-in subdomain works without buying a domain. Configure server-side environment variables on the hosting project.
+
+### Push the project to GitHub
+
+Use the repository root, the folder containing `package.json`, `src/`, and `pnpm-lock.yaml`. Keep `public/`, `config/`, the root project configuration, and `.env.example` in Git. Git ignores local credentials, downloaded dependencies, build output, and the local reference archive.
+
+For an existing checkout of [Becomes](https://github.com/Aditya-Karmalkar/Becomes), run these commands from the project root in PowerShell. Review the staged file list before committing.
+
+```powershell
+git add -A
+git diff --cached --name-only
+git commit -m "Describe your changes"
+git push
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### Import the repository into Vercel
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+1. In your personal Hobby account, choose **Add New → Project**, connect GitHub, and import the Becomes repository.
+2. Select **Next.js** as the framework preset. Leave **Root Directory** at the repository root (`.`) and leave the install, build, and output settings on their defaults. Vercel installs dependencies from the pnpm lockfile.
+3. Under **Environment Variables**, add `OPENROUTER_API_KEY` with the value from your local `.env`. Enable it for Production and also for Preview if branch previews need generation. Keep the key server-side. To change it later, use **Project → Settings → Environment Variables** and redeploy.
+4. Deploy, open the assigned `*.vercel.app` URL, and test generation and a canvas edit. Keep Fluid Compute enabled for the generation endpoint. Future pushes to `main` trigger production deployments.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+[Vercel Git deployments](https://vercel.com/docs/git) · [Environment variables](https://vercel.com/docs/environment-variables) · [Function duration](https://vercel.com/docs/functions/configuring-functions/duration)
 
-## Learn More
+### Free provider configuration
 
-To learn more about Next.js, take a look at the following resources:
+- Set `OPENROUTER_API_KEY` from an unfunded OpenRouter account. Production uses OpenRouter's free models for generation and editing and requests a zero-price ceiling. Each website can use several requests from the daily allowance. The editor shows a capacity message when OpenRouter responds with a rate limit.
+- The site can use its bundled background styles without image credentials. For FLUX.1 Schnell, confirm the Cloudflare account uses Workers Free, set `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`, then enable `BECOMES_CLOUDFLARE_FREE=1`. The flag records this operator choice. The app cannot verify the account's billing plan from an inference token. If the account changes plans, leave this flag disabled.
+- Keep provider credits and automatic top-ups disabled. Production bypasses the alternative text providers, legacy NVIDIA inference, and the optional NVIDIA image-and-vision pass. SVG artwork can ship as a static asset.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Set `BECOMES_FREE_ONLY=1` in development to exercise the same routing policy locally.
