@@ -110,6 +110,13 @@ it.each([
   const { spec } = await response.json();
   expect(spec.summary).toMatch(/editable starter/);
   expect(spec.pages[0].root.children.map(({ id }: { id: string }) => id)).toContain(surface === "docs" ? "recovery-api-guide" : "evaluation-0");
+  if (surface === "marketing") {
+    const root = spec.pages[0].root;
+    expect(spec.pages[0].chrome).toBe("quiet");
+    expect(JSON.stringify(root)).toContain('"path":"#evaluation-0"');
+    expect(JSON.stringify(root.children.find(({ id }: { id: string }) => id === "evaluation-0"))).toContain('"type":"Grid"');
+    expect(JSON.stringify(root.children.find(({ id }: { id: string }) => id === "evaluation-1"))).toContain('"type":"FaqAccordion"');
+  }
   expect(vi.mocked(callWithProviderFallback)).toHaveBeenCalledTimes(3);
   const composition = vi.mocked(callWithProviderFallback).mock.calls.find(([opts]) => opts.role === "primary")?.[0];
   expect(composition).toMatchObject({ referenceImages: [], maxTokens: 4800, budgetMs: 32000 });

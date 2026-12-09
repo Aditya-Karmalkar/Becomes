@@ -40,8 +40,9 @@ export function completeEnterpriseHomepage(site: SiteSpecV2, brief: string) {
         content.some((node) => node.type === "Heading" && typeof node.props.text === "string" && match.test(node.props.text)) &&
         content.some((node) => node.type === "Text" && typeof node.props.text === "string" && node.props.text.trim().length >= 32);
     });
-    if (existing) return existing.id;
-    const id = makeId(title.toLowerCase().replace(/ /g, "-"));
+    const recoverySection = existing?.id === `evaluation-${index}` ? existing : undefined;
+    if (existing && !recoverySection) return existing.id;
+    const id = recoverySection?.id ?? makeId(title.toLowerCase().replace(/ /g, "-"));
     const visual: UINode = index === 0
       ? { id: makeId(id + "-workflow"), type: "Grid", layout: { columns: 3, gap: "md" }, props: {},
           children: (finance ? [
@@ -57,7 +58,7 @@ export function completeEnterpriseHomepage(site: SiteSpecV2, brief: string) {
           { q: "Where should we start?", a: "Pick one team and a recurring workflow. Agree on who owns each decision before inviting more users." },
           { q: "What should we validate before rollout?", a: "Use example records to check required fields, approval steps, exception handling, and the handoff to your existing systems." },
         ] } };
-    insert({
+    const section: UINode = {
       id, type: "Section", props: {}, layout: { edge: "rule" }, children: [
         { id: makeId(id + "-content"), type: "Container", props: {}, children: [
           { id: makeId(id + "-heading"), type: "Heading", props: { role: "section", text: title } },
@@ -65,7 +66,9 @@ export function completeEnterpriseHomepage(site: SiteSpecV2, brief: string) {
           visual,
         ] },
       ],
-    });
+    };
+    if (recoverySection) sections[sections.indexOf(recoverySection)] = section;
+    else insert(section);
     return id;
   });
   const buttons = nodes.filter((node) => node.type === "Button");
