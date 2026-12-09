@@ -43,7 +43,7 @@ it("always routes production calls through a free model with a zero price ceilin
   const [url, options] = fetchMock.mock.calls[0];
   expect(url).toBe("https://openrouter.ai/api/v1/chat/completions");
   expect(JSON.parse(String(options?.body))).toMatchObject({
-    model: "nvidia/nemotron-3.5-super-vl:free",
+    models: ["nvidia/nemotron-3.5-super-vl:free", "google/gemma-4-31b-it:free"],
     provider: { max_price: { prompt: 0, completion: 0, request: 0, image: 0 } },
   });
 });
@@ -54,10 +54,11 @@ it("reports a quota error on both API transports with no provider retry", async 
 
   const response = await transform(request({ ...generation, visualFirst: true, preferredProviderOrder: ["nvidia-nim"] }));
   expect(response.status).toBe(429);
-  expect(await response.json()).toEqual({ error: "Free generation is at capacity. Try again later." });
+  const error = "OpenRouter is limiting free generation. Try again later or after the daily quota resets.";
+  expect(await response.json()).toEqual({ error });
   const streamed = await transform(request(generation, { Accept: LIVING_STREAM, "X-Becomes-Transaction": "test-free-generation" }));
   const packets = (await streamed.text()).trim().split("\n").map((line) => JSON.parse(line).event);
-  expect(packets.at(-1)).toEqual({ type: "failure", error: "Free generation is at capacity. Try again later.", status: 429 });
+  expect(packets.at(-1)).toEqual({ type: "failure", error, status: 429 });
   expect(fetchMock).toHaveBeenCalledTimes(2);
 });
 

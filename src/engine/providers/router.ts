@@ -59,7 +59,7 @@ export async function callWithProviderFallback(
       if (ok) return { ...res, provider, fallbackUsed: attempts.length > 1, attempts };
       opts.onStreamReset?.();
       if (freeOnly && res.httpStatus === 429) {
-        throw new FreeInferenceUnavailable(429, "Free generation is at capacity. Try again later.");
+        throw new FreeInferenceUnavailable(429, "OpenRouter is limiting free generation. Try again later or after the daily quota resets.");
       }
       if (freeOnly && res.httpStatus !== undefined) {
         throw new FreeInferenceUnavailable(503, "The free generation provider is temporarily unavailable.");
