@@ -2,7 +2,7 @@ import { normalizeRoutePath, type PageSpecV2, type SiteSpecV2, type UINode } fro
 import { listNodes } from "@/engine/editing/editTargets";
 import type { ProductExhibit } from "@/engine/design/productExhibit";
 
-export function composeSpendEvaluation(home: PageSpecV2, brand: string, exhibit: ProductExhibit): PageSpecV2 {
+export function composeSpendHomepage(home: PageSpecV2, brand: string, exhibit: ProductExhibit): PageSpecV2 {
   return {
     ...home,
     chrome: "quiet",
@@ -29,6 +29,19 @@ export function composeSpendEvaluation(home: PageSpecV2, brand: string, exhibit:
             ],
           } },
         ] },
+        { id: "spend-capabilities", type: "Section", props: {}, layout: { edge: "rule" }, children: [
+          { id: "spend-capabilities-content", type: "Container", props: {}, children: [
+            { id: "spend-capabilities-heading", type: "Heading", props: { role: "section", text: "Set the rules before the card is used" } },
+            { id: "spend-capabilities-grid", type: "Grid", props: {}, layout: { columns: 3, gap: "md" }, children: [
+              { id: "spend-capability-card", type: "Card", props: { title: "Issue the right card", body: "Give people a card for a project, vendor, or recurring team budget." } },
+              { id: "spend-capability-limits", type: "Card", props: { title: "Review exceptions", body: "Send requests above the agreed limit to the owner who can approve them." } },
+              { id: "spend-capability-close", type: "Card", props: { title: "Close with evidence", body: "Review the receipt, owner, and category together before exporting a transaction." } },
+            ] },
+          ] },
+        ] },
+        { id: "spend-footer", type: "Footer", props: { columns: [
+          { title: "Product", links: [{ label: "Spend controls", path: "#spend-preview" }, { label: "Capabilities", path: "#spend-capabilities" }] },
+        ] } },
       ],
     },
   };

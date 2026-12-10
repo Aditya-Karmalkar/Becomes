@@ -13,12 +13,13 @@ import { completedObjects } from "@/engine/living/lines";
 import type { LivingProgress } from "@/engine/living/protocol";
 import { FreeInferenceUnavailable, isFreeOnlyDeployment } from "@/engine/guardrails";
 import { localizeFixtureToBrand, pickDomainFixtureForPrompt } from "@/engine/generation/fixtures";
+import { selectLocalComposition } from "@/engine/generation/localComposition";
 import { lintAndCleanSiteSpec, shouldDiscardAndRetry } from "@/engine/generation/qualityLinter";
 import { normalizePlanForRequest } from "@/engine/generation/planGuardrails";
 import { composeProductOpening } from "@/engine/generation/productOpening";
 import { selectProductExhibit, type ProductExhibit } from "@/engine/design/productExhibit";
 import { loadBuiltInReferenceImages, selectBuiltInReferences } from "@/engine/design/builtInReferences";
-import { completeEnterpriseHomepage, composeSpendEvaluation, isIntroOnlyHomepage } from "@/engine/generation/pageCompleteness";
+import { completeEnterpriseHomepage, composeSpendHomepage, isIntroOnlyHomepage } from "@/engine/generation/pageCompleteness";
 import { synthesizeSeededDatasets } from "@/engine/generation/seededData";
 import {
   buildStage1PlannerPrompt,
@@ -117,8 +118,7 @@ function resolvePreset(raw: string): ThemePresetId {
   return raw in THEME_PRESETS ? (raw as ThemePresetId) : "cobalt-sky";
 }
 
-function buildFallbackPlanFromPrompt(prompt: string): Stage1Plan {
-  const fixture = pickDomainFixtureForPrompt(prompt);
+function buildFallbackPlanFromPrompt(prompt: string, fixture = pickDomainFixtureForPrompt(prompt)): Stage1Plan {
   const isUnconventional = /(calculator|meal|split|museum|sound|annual report|quiz|archive|timer)/i.test(prompt);
   return {
     brandName: fixture.brandName,
@@ -786,18 +786,20 @@ export async function generateSiteV2(params: {
     : "";
   const directionTitle = params.designDirection?.title;
   const enterprise = directionTitle === "Enterprise evaluation";
+  const localComposition = selectLocalComposition(params.prompt);
   const spendEvaluationPreset = enterprise &&
     /^build a corporate spend management and corporate cards saas website (?:like ramp|for spendwell)\.?$/i.test(params.prompt.trim());
   const freeOnly = isFreeOnlyDeployment();
-  let rateLimited: Awaited<ReturnType<typeof callWithProviderFallback>> | undefined;
+  let providerUnavailable: Awaited<ReturnType<typeof callWithProviderFallback>> | undefined;
   const callGenerationModel: typeof callWithProviderFallback = async (options) => {
-    if (rateLimited) return rateLimited;
+    if (providerUnavailable) return providerUnavailable;
     try {
       return await callWithProviderFallback(options);
     } catch (error) {
-      if (!enterprise || !(error instanceof FreeInferenceUnavailable) || error.status !== 429) throw error;
-      rateLimited = { model: "deterministic-fallback", provider: "fallback", attempts: [], parsedJson: null, rawText: "", latencyMs: 0, fallbackUsed: true, httpStatus: 429, errorReason: error.message };
-      return rateLimited;
+      if (!(error instanceof FreeInferenceUnavailable) || (!localComposition && (!enterprise || error.status !== 429))) throw error;
+      providerUnavailable = { model: "deterministic-fallback", provider: "fallback", attempts: [], parsedJson: null,
+        rawText: "", latencyMs: 0, fallbackUsed: true, httpStatus: error.status, errorReason: error.message };
+      return providerUnavailable;
     }
   };
   const planningReference = selectBuiltInReferences(params.prompt, directionTitle);
@@ -897,7 +899,7 @@ export async function generateSiteV2(params: {
       repairs.push(
         `Stage 1 fallback plan (${s1Result.errorReason ?? s1Parsed.error.issues[0]?.message ?? "invalid plan"})`
       );
-      plan = buildFallbackPlanFromPrompt(params.prompt);
+      plan = buildFallbackPlanFromPrompt(params.prompt, localComposition);
       plan = normalizePlanForRequest(params.prompt, plan);
       const home = plan.pages.find((page) => page.path === "/");
       if (enterprise && home && ["marketing", "hybrid"].includes(home.surfaceType) &&
@@ -953,7 +955,7 @@ export async function generateSiteV2(params: {
   const artDirection = selectArtDirection(artDirectionPrompt, plan.surfaceMode, baseSeed, artPreferences);
 
   const localizedFallback = localizeFixtureToBrand(
-    pickDomainFixtureForPrompt(`${params.prompt} ${plan.brandName}`),
+    localComposition ?? pickDomainFixtureForPrompt(`${params.prompt} ${plan.brandName}`),
     plan.brandName,
     plan.tagline
   );
@@ -966,7 +968,7 @@ export async function generateSiteV2(params: {
   const customImages = params.referenceImages?.length ? params.referenceImages : undefined;
   // Enterprise layouts already have a textual reference kit. Keep the default
   // request small while honoring screenshots explicitly supplied by the user.
-  const referenceImages = customImages ?? ((enterprise || plan.pages.length > 1) && !params.designModel
+  const referenceImages = providerUnavailable ? [] : customImages ?? ((enterprise || plan.pages.length > 1) && !params.designModel
     ? [] : await loadBuiltInReferenceImages(referenceKit.images));
   const selectedModel = params.designModel ?? (referenceImages.length ? "nemotron" : undefined);
   const compositionModel = selectedModel ? designModelChoices[selectedModel] : undefined;
@@ -1121,7 +1123,7 @@ export async function generateSiteV2(params: {
     ? Math.min(22_000, 75_000 - (Date.now() - runStartedAt))
     : Math.min(14_000, 55_000 - (Date.now() - runStartedAt));
   if (
-    allowAlternative && retryBudget >= 8_000 && (!providerTimedOut || retryTimedOutPages) && !rateLimited &&
+    allowAlternative && retryBudget >= 8_000 && (!providerTimedOut || retryTimedOutPages) && !providerUnavailable &&
     s2PagesResult.httpStatus !== 429 &&
     (!enterprise || retryTimedOutPages || (s2PagesResult.parsedJson !== null && Date.now() - runStartedAt < 26_000)) &&
     (incompletePaths.length > 0 ||
@@ -1212,22 +1214,75 @@ export async function generateSiteV2(params: {
     }
   }
 
-  // The supported preset has a fully authored homepage. Keep the model's
-  // other pages and never treat an unrelated or missing route as complete.
-  if (spendEvaluationPreset && incompletePaths.length === 1 && incompletePaths[0] === "/") {
-    const home = audited.spec.pages.find((page) => page.path === "/" && ["marketing", "hybrid"].includes(page.surfaceType));
-    if (home) {
+  if (localComposition && incompletePaths.length) {
+    const missing = new Set(incompletePaths);
+    const available = new Set(audited.spec.pages.map((page) => page.path));
+    const paths = new Map<string, string>();
+    const pages = audited.spec.pages.map((page) => {
+      if (!missing.has(page.path)) return page;
+      const source = localizedFallback.pages.find((source) => source.path === page.path && source.surfaceType === page.surfaceType) ??
+        (page.surfaceType === "docs" ? localizedFallback.pages.find((source) => source.surfaceType === "docs") : undefined);
+      if (!source) return page;
+      paths.set(source.path, page.path);
+      missing.delete(page.path);
+      if (localComposition.brandName === "Spendwell" && page.path === "/") {
+        return composeSpendHomepage(page, audited.spec.brandName, directionTitle === "Workflow story" ? "storyboard" : exhibit);
+      }
+      return { ...page, chrome: source.chrome ?? (page.surfaceType === "workspace" ? "rail" : "quiet"), root: structuredClone(source.root) };
+    });
+    if (missing.size === 0 && pages.every((page) => page.root.id !== "recovery-root")) {
+      const prior = audited.spec;
+      const existingDataKeys = new Set(prior.pages.filter((page) => !incompletePaths.includes(page.path))
+        .flatMap((page) => listNodes(page.root).map((node) => node.datasetKey)));
+      const datasets = { ...localizedFallback.datasets };
+      for (const key of ["records", "metrics", "products", "docsSections", "scheduleSlots"] as const) {
+        if (existingDataKeys.has(key)) Object.assign(datasets, { [key]: prior.datasets[key] });
+      }
+      for (const page of pages.filter((page) => incompletePaths.includes(page.path))) {
+        const ids = new Set(listNodes(page.root).map((node) => node.id));
+        const route = (value: unknown) => {
+          if (typeof value !== "string") return undefined;
+          const [rawPath, anchor] = value.split("#");
+          const path = rawPath ? paths.get(rawPath) ?? rawPath : page.path;
+          if (!available.has(path)) return undefined;
+          if (anchor && path === page.path && !ids.has(anchor)) return undefined;
+          return anchor ? `${rawPath ? path : ""}#${anchor}` : path;
+        };
+        for (const node of listNodes(page.root)) {
+          const { props } = node;
+          for (const field of ["path", "primaryCtaPath", "secondaryCtaPath"]) {
+            if (typeof props[field] !== "string") continue;
+            const destination = route(props[field]);
+            if (destination) props[field] = destination;
+            else {
+              delete props[field];
+              if (field !== "path") delete props[field.replace("Path", "Label")];
+            }
+          }
+          if (node.type === "Footer" && Array.isArray(props.columns)) {
+            props.columns = props.columns.map((column: { title: string; links: Array<{ label: string; path: string }> }) => ({
+              ...column,
+              links: column.links.flatMap((link) => {
+                const path = route(link.path);
+                return path ? [{ ...link, path }] : [];
+              }),
+            })).filter((column) => column.links.length);
+          }
+        }
+      }
       const complete = {
-        ...audited.spec,
-        pages: audited.spec.pages.map((page) => page === home ? composeSpendEvaluation(home, audited.spec.brandName, exhibit) : page),
-        summary: "Your spend management website is ready.",
+        ...prior, pages, datasets,
+        summary: "Your site is ready. It uses a built-in layout with editable sample content.",
       };
-      completeEnterpriseHomepage(complete, params.prompt);
+      if (enterprise) completeEnterpriseHomepage(complete, params.prompt);
       const candidate = lintAndCleanSiteSpec(complete);
       if (siteSpecV2Schema.safeParse(candidate.spec).success && validateTreeIntegrity(candidate.spec.pages).length === 0) {
         audited = candidate;
         incompletePaths = [];
-        repairs.push("Completed the Spend platform homepage with the built-in Enterprise composition");
+        for (let i = repairs.length - 1; i >= 0; i--) {
+          if (repairs[i].startsWith("Incomplete composition for ")) repairs.splice(i, 1);
+        }
+        repairs.push("Completed missing routes using the built-in domain composition");
       }
     }
   }

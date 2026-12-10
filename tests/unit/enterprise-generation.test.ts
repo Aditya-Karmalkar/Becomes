@@ -131,8 +131,8 @@ it.each([
 });
 
 it.each([
-  { prompt: brief + " Use Ledgerline as the brand.", path: "/", surface: "marketing" },
-  { prompt: "Build a developer SDK reference", path: "/docs", surface: "docs" },
+  { prompt: "Build a SaaS site for restaurant energy monitoring.", path: "/", surface: "marketing" },
+  { prompt: "Build a site for energy monitoring with a compliance handbook", path: "/docs", surface: "docs" },
 ])("withholds the Enterprise output after a timeout on $surface", async ({ prompt, path, surface }) => {
   vi.mocked(callWithProviderFallback).mockImplementation(async ({ system }) => {
     const parsedJson = system.includes("Compose an original") ? null : system.includes("Stage-2B") ? { datasets: {} } : {
@@ -162,7 +162,7 @@ it.each([
 it("withholds the Enterprise output without retrying an exhausted quota", async () => {
   vi.mocked(callWithProviderFallback).mockRejectedValue(new FreeInferenceUnavailable(429, "Free generation is at capacity."));
   const response = await POST(new Request("http://localhost/api/transform", { method: "POST",
-    body: JSON.stringify({ version: "v2", directionId: "software-enterprise", prompt: brief + " Use Ledgerline as the brand.", skipCache: true }) }));
+    body: JSON.stringify({ version: "v2", directionId: "software-enterprise", prompt: "Build a SaaS site for restaurant energy monitoring.", skipCache: true }) }));
   expect(response.status).toBe(502);
   expect(await response.json()).toMatchObject({ code: "incomplete-composition" });
   expect(vi.mocked(callWithProviderFallback)).toHaveBeenCalledTimes(1);
@@ -180,6 +180,28 @@ it("completes the Spend platform preset with a product demo when free capacity r
   const nodes = listNodes(spec.pages[0].root);
   expect(nodes.find((node) => node.type === "ProductMockupStage")?.props.demoViews).toHaveLength(3);
   expect(nodes.map((node) => node.type)).toEqual(expect.arrayContaining(["Grid", "FaqAccordion", "Footer"]));
+  expect(calls).toHaveBeenCalledTimes(1);
+});
+
+it.each([
+  [brief, "software-product", "ProductMockupStage"],
+  [brief, "software-workflow", "ProductMockupStage"],
+  ["Build a dark treasury and stablecoin developer SDK website like MagUSD with code terminal.", "docs-quickstart", "DocsReader"],
+  ["Create an editorial portfolio website for an independent product design studio with case studies and commission index.", "editorial-gallery", "ContactForm"],
+  ["Build a cheerful e-commerce storefront for kids toys, organic apparel, and storybooks.", "commerce-collection", "CommerceCatalog"],
+  ["Build a freelance client CRM web app with live project tracking and invoices.", "workspace-planning", "KanbanBoard"],
+])("opens a complete local site for %s (%s) after one free-provider rate limit", async (prompt, directionId, component) => {
+  vi.stubEnv("BECOMES_FREE_ONLY", "1");
+  const calls = vi.mocked(callWithProviderFallback);
+  calls.mockRejectedValue(new FreeInferenceUnavailable(429, "Free generation is at capacity."));
+  const response = await POST(new Request("http://localhost/api/transform", { method: "POST",
+    headers: { "x-forwarded-for": `fallback-test-${directionId}` },
+    body: JSON.stringify({ version: "v2", directionId, prompt, skipCache: true }) }));
+  expect(response.status).toBe(200);
+  const { spec } = await response.json();
+  expect(spec.diagnostics).toMatchObject({ incompletePaths: [], fallbackUsed: true });
+  expect(spec.pages.every(({ root }: { root: { id: string } }) => root.id !== "recovery-root")).toBe(true);
+  expect(spec.pages.flatMap((page: typeof SAAS_PLATFORM_FIXTURE.pages[number]) => listNodes(page.root).map((node) => node.type))).toContain(component);
   expect(calls).toHaveBeenCalledTimes(1);
 });
 
