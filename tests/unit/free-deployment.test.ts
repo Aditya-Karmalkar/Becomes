@@ -132,12 +132,14 @@ it("uses Cloudflare for hosted text with its own opt-in and fixed models", async
   vi.stubGlobal("fetch", fetchMock);
 
   const result = await callWithProviderFallback({
-    role: "primary", system: "Return JSON", user: "Test", modelOverride: "paid/example",
+    role: "primary", system: "Return JSON", user: "Test", modelOverride: "paid/example", maxTokens: 2400,
   });
   expect(result).toMatchObject({ provider: "cloudflare", parsedJson: { ok: true } });
   const [url, options] = fetchMock.mock.calls[0];
   expect(url).toBe(`https://api.cloudflare.com/client/v4/accounts/${"a".repeat(32)}/ai/v1/chat/completions`);
-  expect(JSON.parse(String(options?.body))).toMatchObject({ model: "@cf/openai/gpt-oss-120b" });
+  expect(JSON.parse(String(options?.body))).toMatchObject({
+    model: "@cf/openai/gpt-oss-120b", reasoning_effort: "low", max_tokens: 3200,
+  });
   expect(await (await image(request(imagePrompt))).json()).toEqual({ fallback: true });
   expect(fetchMock).toHaveBeenCalledTimes(1);
 });

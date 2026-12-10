@@ -32,7 +32,9 @@ export async function callCloudflareStructured(opts: NimModelCallOptions): Promi
           { role: "user", content: opts.user },
         ],
         temperature: opts.temperature ?? 0.3,
-        max_tokens: Math.min(opts.maxTokens ?? 4096, 4800),
+        reasoning_effort: "low",
+        // Workers AI includes reasoning in the completion token limit.
+        max_tokens: Math.min((opts.maxTokens ?? 4096) + 800, 5600),
         stream: Boolean(opts.onText),
       }),
       signal: providerSignal(opts.timeoutMs ?? 20_000, opts.signal),
