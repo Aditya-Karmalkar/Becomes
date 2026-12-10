@@ -53,7 +53,32 @@ const page = {
   },
 };
 
-afterEach(() => vi.resetAllMocks());
+afterEach(() => {
+  vi.resetAllMocks();
+  vi.unstubAllEnvs();
+});
+
+it("retries the timed-out free Enterprise homepage without spending a call on marketing data", async () => {
+  vi.stubEnv("BECOMES_FREE_ONLY", "1");
+  const calls = vi.mocked(callWithProviderFallback);
+  calls.mockImplementation(async ({ system, maxTokens }) => {
+    const parsedJson = system.includes("Compose an original")
+      ? maxTokens === 3200 ? { pages: [page] } : null
+      : { brandName: "Ledgerline", tagline: "Set spending policies directly on corporate cards.",
+          singlePageOnly: true, surfaceMode: "marketing",
+          pages: [{ id: "home", path: "/", title: "Overview", surfaceType: "marketing", components: ["Section"] }] };
+    return { provider: parsedJson ? "openrouter" : "fallback", model: "mock:free", attempts: [], rawText: "",
+      parsedJson, latencyMs: 1, fallbackUsed: !parsedJson, errorReason: parsedJson ? undefined : "Provider timed out" };
+  });
+  const response = await POST(new Request("http://localhost/api/transform", { method: "POST",
+    body: JSON.stringify({ version: "v2", directionId: "software-enterprise", prompt: brief, skipCache: true }) }));
+  expect(response.status).toBe(200);
+  const { spec } = await response.json();
+  expect(spec.diagnostics).toMatchObject({ alternativeAttempted: true, incompletePaths: [] });
+  expect(spec.pages[0].root.id).toBe("root");
+  expect(calls).toHaveBeenCalledTimes(3);
+  expect(calls.mock.lastCall?.[0]).toMatchObject({ role: "primary", maxTokens: 3200, referenceImages: [] });
+});
 
 it.each([
   { items: [{ id: "overview", label: "Overview", path: "/" }], primaryCtaLabel: "Review the Enterprise architecture and deployment requirements" },

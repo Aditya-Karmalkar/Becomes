@@ -786,6 +786,7 @@ export async function generateSiteV2(params: {
     : "";
   const directionTitle = params.designDirection?.title;
   const enterprise = directionTitle === "Enterprise evaluation";
+  const freeOnly = isFreeOnlyDeployment();
   let rateLimited: Awaited<ReturnType<typeof callWithProviderFallback>> | undefined;
   const callGenerationModel: typeof callWithProviderFallback = async (options) => {
     if (rateLimited) return rateLimited;
@@ -907,7 +908,7 @@ export async function generateSiteV2(params: {
   // Optional Visual-First Experiment (strictly off by default to avoid extra latency)
   params.signal?.throwIfAborted();
   let visualCueNote: string | null = null;
-  if (params.visualFirst && !isFreeOnlyDeployment()) {
+  if (params.visualFirst && !freeOnly) {
     const visualCue = await generateVisualDesignCue(
       params.prompt,
       plan.visualConcept,
@@ -973,6 +974,7 @@ export async function generateSiteV2(params: {
   const s2DataPrompts = buildStage2DatasetsPrompt(params.prompt, plan);
   params.progress?.({ type: "phase", phase: "composing" });
   const compactEnterprise = enterprise && plan.pages.length === 1 && !referenceImages.length;
+  const useSeededMarketingData = freeOnly && compactEnterprise && homepage?.surfaceType === "marketing";
   if (compactEnterprise) {
     s2PagesPrompts.user += "\nWrite the pages array first and complete the homepage before writing navigation and summary. Prioritize the opening, one product demonstration, platform architecture, and deployment questions. Keep each node's copy brief.";
   }
@@ -1053,7 +1055,7 @@ export async function generateSiteV2(params: {
       },
       preferredProviderOrder: compositionProviders,
     }),
-    (params.fixedDatasets
+    (params.fixedDatasets || useSeededMarketingData
       ? Promise.resolve({
           provider: "fixed-benchmark" as const,
           model: "fixed",
@@ -1125,7 +1127,7 @@ export async function generateSiteV2(params: {
   };
 
   let firstAttempt = assembleCandidate(s2PagesResult, artDirection, repairs);
-  let recoveredStreamPages = false;
+  let recoveredStreamPages: unknown[] | undefined;
   if (!s2PagesResult.parsedJson) {
     for (const pages of [...interruptedPageBatches, pendingPages]) {
       if (!pages.length) continue;
@@ -1133,7 +1135,7 @@ export async function generateSiteV2(params: {
       const recovered = assembleCandidate(s2PagesResult, artDirection, streamRepairs, { pages });
       if (recovered.incompletePaths.length >= firstAttempt.incompletePaths.length) continue;
       firstAttempt = recovered;
-      recoveredStreamPages = true;
+      recoveredStreamPages = pages;
       repairs.splice(0, repairs.length, ...repairs.filter((repair) => !repair.startsWith("Incomplete composition for ")), ...streamRepairs);
     }
     if (recoveredStreamPages) repairs.push("Retained validated pages from an interrupted provider stream");
@@ -1149,12 +1151,16 @@ export async function generateSiteV2(params: {
 
   // Bounded discard-and-regenerate (at most 1 retry) when critical checks fail within strict latency budget
   const allowAlternative = (params.maxAlternatives ?? 1) > 0;
-  const retryBudget = Math.min(14_000, 55_000 - (Date.now() - runStartedAt));
   const providerTimedOut = s2PagesResult.parsedJson === null &&
     /timeout|timed out|aborted/i.test(s2PagesResult.errorReason ?? "");
+  const retryHomepage = freeOnly && providerTimedOut && incompletePaths.includes("/");
+  const retryBudget = retryHomepage
+    ? Math.min(22_000, 75_000 - (Date.now() - runStartedAt))
+    : Math.min(14_000, 55_000 - (Date.now() - runStartedAt));
   if (
-    allowAlternative && retryBudget >= 8_000 && !providerTimedOut && s2PagesResult.httpStatus !== 429 &&
-    (!enterprise || (s2PagesResult.parsedJson !== null && Date.now() - runStartedAt < 26_000)) &&
+    allowAlternative && retryBudget >= 8_000 && (!providerTimedOut || retryHomepage) && !rateLimited &&
+    s2PagesResult.httpStatus !== 429 &&
+    (!enterprise || retryHomepage || (s2PagesResult.parsedJson !== null && Date.now() - runStartedAt < 26_000)) &&
     (incompletePaths.length > 0 ||
       (Date.now() - runStartedAt < 26_000 && shouldDiscardAndRetry(audited, s2PagesResult.fallbackUsed)))
   ) {
@@ -1175,7 +1181,7 @@ export async function generateSiteV2(params: {
         ? ["nvidia-nim", "groq", "gemini", "openrouter"]
         : ["openrouter", "nvidia-nim", "groq", "gemini"]);
 
-    const retryPaths = new Set(incompletePaths);
+    const retryPaths = new Set(retryHomepage ? ["/"] : incompletePaths);
     const targeted = retryPaths.size > 0 && retryPaths.size < plan.pages.length;
     const retryPrompt = targeted
       ? buildStage2PagesPrompt(params.prompt, { ...plan, pages: plan.pages.filter((page) => retryPaths.has(page.path)) })
@@ -1187,13 +1193,14 @@ export async function generateSiteV2(params: {
       role: "primary",
       modelOverride: compositionModel,
       allowModelFallback: !pinnedComposition,
-      referenceImages,
+      referenceImages: retryHomepage ? [] : referenceImages,
       system: retryPrompt.system,
-      user: retryPrompt.user + (targeted ? directionBrief + referenceGuidance : "") + completionInstruction,
+      user: retryPrompt.user + (targeted ? directionBrief + referenceGuidance : "") + completionInstruction +
+        (retryHomepage ? "\nReturn the homepage first. Keep it to a concise opening, one concrete product example, and one useful follow-up section." : ""),
       temperature: 0.55,
-      maxTokens: targeted && retryPaths.size === 1 ? 6000 : compositionTokens,
+      maxTokens: retryHomepage ? 3200 : targeted && retryPaths.size === 1 ? 6000 : compositionTokens,
       timeoutMs: 32_000,
-      budgetMs: Math.min(retryBudget, enterprise ? 12_000 : 14_000),
+      budgetMs: retryHomepage ? retryBudget : Math.min(retryBudget, enterprise ? 12_000 : 14_000),
       signal: params.signal,
       preferredProviderOrder: altOrder,
     });
@@ -1203,7 +1210,7 @@ export async function generateSiteV2(params: {
     let alternativeComposition = readComposition(altResult);
     if (targeted && alternativeComposition && Array.isArray(alternativeComposition.pages)) {
       const first = readComposition(s2PagesResult);
-      const originalPages = Array.isArray(first?.pages) ? first.pages : [];
+      const originalPages = recoveredStreamPages ?? (Array.isArray(first?.pages) ? first.pages : []);
       const pathOf = (page: unknown) => {
         const path = (page as { path?: unknown } | null)?.path;
         return typeof path === "string" ? normalizeRoutePath(path) : "/";
@@ -1264,7 +1271,7 @@ export async function generateSiteV2(params: {
     qualityChecks: audited.checks,
     alternativeAttempted,
     discardReason,
-    visualReferenceMode: (referenceImages.length && (
+    visualReferenceMode: (referenceImages.length && !(retryHomepage && chosenResult !== s2PagesResult) && (
       chosenResult.provider === "openrouter" ||
       (chosenResult.provider === "nvidia-nim" && chosenResult.model === compositionModel)
     )) || visualCueNote ? "visual-first" : "text-only",
