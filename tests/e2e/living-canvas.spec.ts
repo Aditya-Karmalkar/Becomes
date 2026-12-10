@@ -93,7 +93,7 @@ test("streams targeted copy, rolls back cancellation, and commits a single undo 
 });
 
 for (const reducedMotion of ["no-preference", "reduce"] as const) {
-  test(`renders a validated provisional homepage with ${reducedMotion} motion on mobile`, async ({ page }) => {
+  test(`waits for the final website with ${reducedMotion} motion on mobile`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.emulateMedia({ reducedMotion });
     await enableControlledStream(page, false);
@@ -106,7 +106,8 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     await expect(page.getByRole("button", { name: "Cancel", exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: "Skip motion" })).toHaveCount(0);
     await page.evaluate("window.livingPreview()");
-    await expect(page.getByRole("heading", { name: draftText })).toBeVisible();
+    await expect(page.getByRole("heading", { name: draftText })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Cancel", exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: "Skip motion" })).toHaveCount(0);
     await expect(page.locator("[data-live-copy], [data-live-caret]")).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);

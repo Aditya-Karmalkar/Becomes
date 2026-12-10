@@ -28,7 +28,6 @@ import {
 } from "@/engine/guardrails";
 import { siteSpecV2Schema } from "@/engine/schemas/siteV2";
 import { LIVING_STREAM, streamTransform, type LivingProgress } from "@/engine/living/protocol";
-import { hasUsableRecoveryPages } from "@/engine/generation/pageCompleteness";
 
 const V2_GENERATION_CACHE_VERSION = "product-exhibits-v3";
 
@@ -352,9 +351,7 @@ async function transform(req: Request, signal: AbortSignal, progress?: LivingPro
 
       const diagnostics = generated.spec.diagnostics;
       if (diagnostics?.incompletePaths?.length) {
-        const usableStarter = hasUsableRecoveryPages(generated.spec, diagnostics.incompletePaths);
-        const log = usableStarter ? console.info : console.warn;
-        log(usableStarter ? "Transform API: recovered starter pages" : "Transform API: incomplete composition", {
+        console.warn("Transform API: incomplete composition", {
           requestId,
           provider: diagnostics.provider,
           model: diagnostics.model,
@@ -364,14 +361,10 @@ async function transform(req: Request, signal: AbortSignal, progress?: LivingPro
           reason: diagnostics.degradedReason,
           repairs: diagnostics.repairs,
         });
-        if (!usableStarter) {
-          return NextResponse.json(
-            { code: "incomplete-composition", error: /timeout|timed out|aborted/i.test(diagnostics.degradedReason ?? "")
-              ? "The generation model timed out before finishing the requested pages. Try again with a shorter brief or generate one page first."
-              : "Generation stopped before all pages were complete.", requestId },
-            { status: 502 },
-          );
-        }
+        return NextResponse.json(
+          { code: "incomplete-composition", error: "We couldn’t finish your website. Please try generating again.", requestId },
+          { status: 502 },
+        );
       }
 
       const validated = siteSpecV2Schema.safeParse(generated.spec);

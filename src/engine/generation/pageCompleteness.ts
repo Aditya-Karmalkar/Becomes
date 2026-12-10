@@ -1,15 +1,6 @@
 import { normalizeRoutePath, type PageSpecV2, type SiteSpecV2, type UINode } from "@/engine/schemas/siteV2";
 import { listNodes } from "@/engine/editing/editTargets";
 
-export function hasUsableRecoveryPages(site: SiteSpecV2, incompletePaths: string[]): boolean {
-  return incompletePaths.length > 0 && incompletePaths.every((path) => {
-    const page = site.pages.find((candidate) => candidate.path === path) ??
-      site.pages.find((candidate) => candidate.path === "/" && candidate.root.id === "recovery-root");
-    return page?.root.id === "recovery-root" && Boolean(page.root.children?.some((node) =>
-      node.id === "evaluation-0" || node.id === "recovery-overview-0" || node.id === "recovery-api-guide"));
-  });
-}
-
 export function completeEnterpriseHomepage(site: SiteSpecV2, brief: string) {
   const home = site.pages.find((page) => page.path === "/" && ["marketing", "hybrid"].includes(page.surfaceType));
   if (!home?.root.children?.length) return;

@@ -9,7 +9,7 @@ import { applyV2Patch, patchPayloadSchema } from "@/engine/editing/patchEngine";
 import { exactComponentEdit, exactTextEdit, selectedCopyPatch } from "@/engine/editing/explicitEdit";
 import { readNodeTarget, listNodes, readTextField } from "@/engine/editing/editTargets";
 import { watchEditPreview } from "@/engine/living/editPreview";
-import { completedFirstPageSections, completedObjects } from "@/engine/living/lines";
+import { completedObjects } from "@/engine/living/lines";
 import type { LivingProgress } from "@/engine/living/protocol";
 import { FreeInferenceUnavailable, isFreeOnlyDeployment } from "@/engine/guardrails";
 import { localizeFixtureToBrand, pickDomainFixtureForPrompt } from "@/engine/generation/fixtures";
@@ -18,7 +18,7 @@ import { normalizePlanForRequest } from "@/engine/generation/planGuardrails";
 import { composeProductOpening } from "@/engine/generation/productOpening";
 import { selectProductExhibit, type ProductExhibit } from "@/engine/design/productExhibit";
 import { loadBuiltInReferenceImages, selectBuiltInReferences } from "@/engine/design/builtInReferences";
-import { completeEnterpriseHomepage, hasUsableRecoveryPages, isIntroOnlyHomepage } from "@/engine/generation/pageCompleteness";
+import { completeEnterpriseHomepage, isIntroOnlyHomepage } from "@/engine/generation/pageCompleteness";
 import { synthesizeSeededDatasets } from "@/engine/generation/seededData";
 import {
   buildStage1PlannerPrompt,
@@ -621,7 +621,7 @@ function reconcileNavigationAndPages(
     const composed = validPages.find((candidate) => candidate.path === page.path);
     const defaultHome = index === 0 && !plannedByPath.has("/");
     const recovered = composed ?? buildRecoveryPage(plan, defaultHome ? { ...page, path: "/" } : page, fallback, enterprise);
-    if (!composed) repairs.push(`Incomplete composition for ${page.path}; opened a partial draft`);
+    if (!composed) repairs.push(`Incomplete composition for ${page.path}`);
     const routed = defaultHome ? { ...recovered, path: "/" } : recovered;
     const showcase = composed ? composeProductOpening(routed, plan.brandName, exhibit) : routed;
     return validateTreeIntegrity([showcase]).length === 0 ? showcase : routed;
@@ -981,40 +981,9 @@ export async function generateSiteV2(params: {
   const compositionTokens = compactEnterprise ? 4800 : selectedModel === "stepfun" || plan.pages.length > 1 ? 9000 : 6000;
   const allowIntroOnly = /\b(?:only (?:an? )?(?:intro|hero)|(?:intro|hero)[ -]only)\b/i.test(params.prompt);
   const exhibit = selectProductExhibit(params.prompt);
-  let previewedComposition = 0;
-  let pendingComposition = 0;
   let previewedBrace = -1;
-  let hasDraft = false;
   let pendingPages: unknown[] = [];
   const interruptedPageBatches: unknown[][] = [];
-  let previewDatasets: unknown;
-  let datasetsSettled = false;
-  const showDraft = () => {
-    if (!params.progress || params.signal?.aborted || !datasetsSettled || pendingComposition <= previewedComposition) return;
-    previewedComposition = pendingComposition;
-    const assembled = reconcileNavigationAndPages(
-      { pages: pendingPages, datasets: previewDatasets },
-      plan, localizedFallback, [], artDirection, siteSeed, allowIntroOnly, exhibit, enterprise,
-    );
-    const pages = assembled.spec.pages.filter((page) =>
-      (page.surfaceType === "marketing" || page.surfaceType === "editorial") && !assembled.incompletePaths.includes(page.path));
-    if (!pages.some((page) => page.path === "/")) return;
-    const paths = new Set(pages.map((page) => page.path));
-    const { navigation } = assembled.spec;
-    const audited = lintAndCleanSiteSpec({
-      ...assembled.spec,
-      pages,
-      navigation: {
-        ...navigation,
-        items: navigation.items.filter((item) => paths.has(item.path)),
-        primaryCtaPath: navigation.primaryCtaPath && paths.has(navigation.primaryCtaPath) ? navigation.primaryCtaPath : "/",
-      },
-    });
-    const draft = siteSpecV2Schema.safeParse(audited.spec);
-    if (!draft.success || validateTreeIntegrity(draft.data.pages).length) return;
-    hasDraft = true;
-    params.progress({ type: "draft", spec: draft.data });
-  };
 
   const [s2PagesResult, s2DataResult] = await Promise.all([
     callGenerationModel({
@@ -1034,24 +1003,11 @@ export async function generateSiteV2(params: {
           if (closingBrace <= previewedBrace || !buffer.includes('"pages"')) return;
           previewedBrace = closingBrace;
           pendingPages = completedObjects(buffer, "pages").slice(0, MAX_PAGES_PER_SITE);
-          pendingComposition = pendingPages.length * 100;
-          if (!pendingPages.length) {
-            const partial = completedFirstPageSections(buffer);
-            if (partial) {
-              pendingPages = [partial.page];
-              pendingComposition = partial.count;
-            }
-          }
-          showDraft();
       },
       onStreamReset() {
           if (pendingPages.length && interruptedPageBatches.length < 4) interruptedPageBatches.push(pendingPages);
-          previewedComposition = 0;
-          pendingComposition = 0;
           previewedBrace = -1;
           pendingPages = [];
-          if (hasDraft) params.progress?.({ type: "restore" });
-          hasDraft = false;
       },
       preferredProviderOrder: compositionProviders,
     }),
@@ -1074,13 +1030,7 @@ export async function generateSiteV2(params: {
           budgetMs: 25_000,
           signal: params.signal,
           preferredProviderOrder: params.preferredProviderOrder,
-        })).then((result) => {
-          const raw = result.parsedJson as { datasets?: unknown } | null;
-          previewDatasets = params.fixedDatasets ?? raw?.datasets ?? raw;
-          datasetsSettled = true;
-          showDraft();
-          return result;
-        }),
+        })),
   ]);
   stageLatenciesMs.stage2Pages = s2PagesResult.latencyMs;
   stageLatenciesMs.stage2Data = s2DataResult.latencyMs;
@@ -1153,14 +1103,14 @@ export async function generateSiteV2(params: {
   const allowAlternative = (params.maxAlternatives ?? 1) > 0;
   const providerTimedOut = s2PagesResult.parsedJson === null &&
     /timeout|timed out|aborted/i.test(s2PagesResult.errorReason ?? "");
-  const retryHomepage = freeOnly && providerTimedOut && incompletePaths.includes("/");
-  const retryBudget = retryHomepage
+  const retryTimedOutPages = freeOnly && providerTimedOut && incompletePaths.length > 0;
+  const retryBudget = retryTimedOutPages
     ? Math.min(22_000, 75_000 - (Date.now() - runStartedAt))
     : Math.min(14_000, 55_000 - (Date.now() - runStartedAt));
   if (
-    allowAlternative && retryBudget >= 8_000 && (!providerTimedOut || retryHomepage) && !rateLimited &&
+    allowAlternative && retryBudget >= 8_000 && (!providerTimedOut || retryTimedOutPages) && !rateLimited &&
     s2PagesResult.httpStatus !== 429 &&
-    (!enterprise || retryHomepage || (s2PagesResult.parsedJson !== null && Date.now() - runStartedAt < 26_000)) &&
+    (!enterprise || retryTimedOutPages || (s2PagesResult.parsedJson !== null && Date.now() - runStartedAt < 26_000)) &&
     (incompletePaths.length > 0 ||
       (Date.now() - runStartedAt < 26_000 && shouldDiscardAndRetry(audited, s2PagesResult.fallbackUsed)))
   ) {
@@ -1181,7 +1131,7 @@ export async function generateSiteV2(params: {
         ? ["nvidia-nim", "groq", "gemini", "openrouter"]
         : ["openrouter", "nvidia-nim", "groq", "gemini"]);
 
-    const retryPaths = new Set(retryHomepage ? ["/"] : incompletePaths);
+    const retryPaths = new Set(incompletePaths);
     const targeted = retryPaths.size > 0 && retryPaths.size < plan.pages.length;
     const retryPrompt = targeted
       ? buildStage2PagesPrompt(params.prompt, { ...plan, pages: plan.pages.filter((page) => retryPaths.has(page.path)) })
@@ -1193,14 +1143,14 @@ export async function generateSiteV2(params: {
       role: "primary",
       modelOverride: compositionModel,
       allowModelFallback: !pinnedComposition,
-      referenceImages: retryHomepage ? [] : referenceImages,
+      referenceImages: retryTimedOutPages ? [] : referenceImages,
       system: retryPrompt.system,
       user: retryPrompt.user + (targeted ? directionBrief + referenceGuidance : "") + completionInstruction +
-        (retryHomepage ? "\nReturn the homepage first. Keep it to a concise opening, one concrete product example, and one useful follow-up section." : ""),
+        (retryTimedOutPages ? "\nKeep each requested page concise and finish its full tree before moving to the next route." : ""),
       temperature: 0.55,
-      maxTokens: retryHomepage ? 3200 : targeted && retryPaths.size === 1 ? 6000 : compositionTokens,
+      maxTokens: retryTimedOutPages && retryPaths.size === 1 ? 3200 : targeted && retryPaths.size === 1 ? 6000 : compositionTokens,
       timeoutMs: 32_000,
-      budgetMs: retryHomepage ? retryBudget : Math.min(retryBudget, enterprise ? 12_000 : 14_000),
+      budgetMs: retryTimedOutPages ? retryBudget : Math.min(retryBudget, enterprise ? 12_000 : 14_000),
       signal: params.signal,
       preferredProviderOrder: altOrder,
     });
@@ -1250,9 +1200,7 @@ export async function generateSiteV2(params: {
 
   const finalSpec = audited.spec;
   if (enterprise && !allowIntroOnly) completeEnterpriseHomepage(finalSpec, params.prompt);
-  if (hasUsableRecoveryPages(finalSpec, incompletePaths)) {
-    finalSpec.summary = "Opened an editable starter. The model could not finish " + incompletePaths.join(", ") + ".";
-  } else if (recoveredStreamPages && incompletePaths.length === 0 && chosenResult === s2PagesResult) {
+  if (recoveredStreamPages && incompletePaths.length === 0 && chosenResult === s2PagesResult) {
     finalSpec.summary = "Opened the completed pages recovered from the interrupted model stream.";
   }
   params.signal?.throwIfAborted();
@@ -1271,7 +1219,7 @@ export async function generateSiteV2(params: {
     qualityChecks: audited.checks,
     alternativeAttempted,
     discardReason,
-    visualReferenceMode: (referenceImages.length && !(retryHomepage && chosenResult !== s2PagesResult) && (
+    visualReferenceMode: (referenceImages.length && !(retryTimedOutPages && chosenResult !== s2PagesResult) && (
       chosenResult.provider === "openrouter" ||
       (chosenResult.provider === "nvidia-nim" && chosenResult.model === compositionModel)
     )) || visualCueNote ? "visual-first" : "text-only",

@@ -34,7 +34,7 @@ export function HeroSection() {
     void Promise.resolve().then(() => {
       if (cancelled) return;
       const restored = loadTabSession();
-      if (restored?.spec) {
+      if (restored?.spec && !restored.spec.diagnostics?.incompletePaths?.length) {
         setSiteSpecV2(restored.spec);
       }
     });
@@ -66,7 +66,6 @@ export function HeroSection() {
     if (next) {
       setEntering(true);
       setSiteSpecV2(next);
-      living.setDraft(null);
     }
   };
 
@@ -103,14 +102,13 @@ export function HeroSection() {
     }
   };
 
-  const displayedSpec = siteSpecV2 ?? living.draft;
-  if (displayedSpec) {
+  if (siteSpecV2) {
     return (
-      <SessionProviderV2 spec={displayedSpec} provisional={!siteSpecV2} syncBrowserHistory={Boolean(siteSpecV2)} onExternalSpecChange={siteSpecV2 ? setSiteSpecV2 : undefined}>
-        <LivingCopyContext.Provider value={{ store: living.store, focus: living.focus, instant: living.instant, provisional: !siteSpecV2 }}>
-          <CompositionalRenderer sectionPickerActive={sectionPickerActive} entering={entering || !siteSpecV2} />
+      <SessionProviderV2 spec={siteSpecV2} syncBrowserHistory onExternalSpecChange={setSiteSpecV2}>
+        <LivingCopyContext.Provider value={{ store: living.store, focus: living.focus, instant: living.instant }}>
+          <CompositionalRenderer sectionPickerActive={sectionPickerActive} entering={entering} />
         </LivingCopyContext.Provider>
-        {siteSpecV2 ? <GeneratedSiteCommandDock
+        <GeneratedSiteCommandDock
           isTransforming={isTransforming}
           liveStatus={liveStatus}
           sectionPickerActive={sectionPickerActive}
@@ -120,12 +118,7 @@ export function HeroSection() {
           onCancel={() => living.cancel()}
           onSkipMotion={living.targetedEditActive && !living.instant ? () => living.setSkip(true) : undefined}
           onConflict={() => living.cancel("The site changed during this edit. Your latest changes were kept.")}
-        /> : (
-          <div className="fixed bottom-4 left-1/2 z-50 flex max-w-[calc(100%-2rem)] -translate-x-1/2 flex-wrap items-center justify-center gap-x-4 gap-y-2 rounded-2xl border border-neutral-200 bg-white px-4 py-3 text-sm text-neutral-900 shadow-lg">
-            <span role="status">{liveStatus}</span>
-            <button type="button" className="underline underline-offset-2" onClick={() => living.cancel()}>Cancel</button>
-          </div>
-        )}
+        />
       </SessionProviderV2>
     );
   }

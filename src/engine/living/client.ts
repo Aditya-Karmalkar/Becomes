@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createCopyStore } from "./LiveCopy";
 import { LIVING_STREAM, readLivingResponse, type LivingEvent } from "./protocol";
-import type { SiteSpecV2 } from "@/engine/schemas/siteV2";
 
 const media = "(prefers-reduced-motion: reduce)";
 const mediaState = () => matchMedia(media).matches;
@@ -25,7 +24,6 @@ export function useLivingCanvas() {
   const [store] = useState(createCopyStore);
   const [status, setStatus] = useState<string | null>(null);
   const [operation, setOperation] = useState<"generation" | "edit" | "targeted-edit" | null>(null);
-  const [draft, setDraft] = useState<SiteSpecV2 | null>(null);
   const [focus, setFocus] = useState<{ page: string; node: string } | null>(null);
   const [skip, setSkip] = useState(false);
   const reducedMotion = useSyncExternalStore(subscribeMotion, mediaState, () => false);
@@ -37,7 +35,6 @@ export function useLivingCanvas() {
     request.current?.abort();
     request.current = null;
     setOperation(null);
-    setDraft(null);
     setFocus(null);
     setSkip(true);
     store.clear();
@@ -54,7 +51,6 @@ export function useLivingCanvas() {
     let firstText = false;
     let committed = false;
     store.clear();
-    setDraft(null);
     setSkip(false);
     setOperation(target ? "targeted-edit" : body.mode === "edit" ? "edit" : "generation");
     setFocus(target);
@@ -81,14 +77,14 @@ export function useLivingCanvas() {
             performance.measure("becomes:first-validated-text", marks + "start", marks + "first-text");
           }
           store.update(event.changes);
-        } else if (event.type === "draft" && body.mode === "initial") {
-          setDraft(event.spec);
         } else if (event.type === "restore") {
           store.clear();
-          setDraft(null);
         }
       });
       if (request.current !== controller) return null;
+      if (body.mode === "initial" && spec.diagnostics?.incompletePaths?.length) {
+        throw new Error("We couldn’t finish your website. Please try generating again.");
+      }
       committed = true;
       performance.mark(marks + "ready");
       performance.measure("becomes:validated-transformation", marks + "start", marks + "ready");
@@ -108,11 +104,10 @@ export function useLivingCanvas() {
         setFocus(null);
         if (!committed) {
           store.clear();
-          setDraft(null);
         }
       }
     }
   };
 
-  return { active: operation !== null, targetedEditActive: operation === "targeted-edit", cancel, draft, focus, instant: skip || reducedMotion, run, setDraft, setSkip, status, setStatus, store };
+  return { active: operation !== null, targetedEditActive: operation === "targeted-edit", cancel, focus, instant: skip || reducedMotion, run, setSkip, status, setStatus, store };
 }

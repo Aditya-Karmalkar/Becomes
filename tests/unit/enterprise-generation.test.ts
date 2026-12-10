@@ -120,7 +120,7 @@ it.each([
 it.each([
   { prompt: brief, path: "/", surface: "marketing" },
   { prompt: "Build a developer SDK reference", path: "/docs", surface: "docs" },
-])("opens an editable Enterprise starter after a timeout on $surface", async ({ prompt, path, surface }) => {
+])("withholds the Enterprise output after a timeout on $surface", async ({ prompt, path, surface }) => {
   vi.mocked(callWithProviderFallback).mockImplementation(async ({ system }) => {
     const parsedJson = system.includes("Compose an original") ? null : system.includes("Stage-2B") ? { datasets: {} } : {
       brandName: "Ledgerline", tagline: "Set spending policies directly on corporate cards.", singlePageOnly: true,
@@ -130,29 +130,28 @@ it.each([
       latencyMs: 1, fallbackUsed: !parsedJson, errorReason: parsedJson ? undefined : "Provider timed out" };
   });
   const response = await POST(new Request("http://localhost/api/transform", { method: "POST",
+    headers: surface === "docs" ? { Accept: LIVING_STREAM, "X-Becomes-Transaction": "unfinished-docs" } : undefined,
     body: JSON.stringify({ version: "v2", directionId: "software-enterprise", prompt, skipCache: true }) }));
-  expect(response.status).toBe(200);
-  const { spec } = await response.json();
-  expect(spec.summary).toMatch(/editable starter/);
-  expect(spec.pages[0].root.children.map(({ id }: { id: string }) => id)).toContain(surface === "docs" ? "recovery-api-guide" : "evaluation-0");
-  if (surface === "marketing") {
-    const root = spec.pages[0].root;
-    expect(spec.pages[0].chrome).toBe("quiet");
-    expect(JSON.stringify(root)).toContain('"path":"#evaluation-0"');
-    expect(JSON.stringify(root.children.find(({ id }: { id: string }) => id === "evaluation-0"))).toContain('"type":"Grid"');
-    expect(JSON.stringify(root.children.find(({ id }: { id: string }) => id === "evaluation-1"))).toContain('"type":"FaqAccordion"');
+  if (surface === "docs") {
+    const events = (await response.text()).trim().split("\n").map((line) => JSON.parse(line).event);
+    expect(events.at(-1)).toMatchObject({ type: "failure", status: 502 });
+    expect(events.map(({ type }) => type)).not.toContain("draft");
+    expect(events.map(({ type }) => type)).not.toContain("commit");
+  } else {
+    expect(response.status).toBe(502);
+    expect(await response.json()).toMatchObject({ code: "incomplete-composition" });
   }
   expect(vi.mocked(callWithProviderFallback)).toHaveBeenCalledTimes(3);
   const composition = vi.mocked(callWithProviderFallback).mock.calls.find(([opts]) => opts.role === "primary")?.[0];
   expect(composition).toMatchObject({ referenceImages: [], maxTokens: 4800, budgetMs: 32000 });
 });
 
-it("opens an Enterprise starter without more inference calls when the free planner is rate limited", async () => {
+it("withholds the Enterprise output without retrying an exhausted quota", async () => {
   vi.mocked(callWithProviderFallback).mockRejectedValue(new FreeInferenceUnavailable(429, "Free generation is at capacity."));
   const response = await POST(new Request("http://localhost/api/transform", { method: "POST",
     body: JSON.stringify({ version: "v2", directionId: "software-enterprise", prompt: brief, skipCache: true }) }));
-  expect(response.status).toBe(200);
-  expect((await response.json()).spec.summary).toMatch(/editable starter/);
+  expect(response.status).toBe(502);
+  expect(await response.json()).toMatchObject({ code: "incomplete-composition" });
   expect(vi.mocked(callWithProviderFallback)).toHaveBeenCalledTimes(1);
 });
 
@@ -195,11 +194,8 @@ it.each([false, true])("handles duplicate route IDs and bounds multi-page timeou
   const response = await POST(new Request("http://localhost/api/transform", { method: "POST",
     body: JSON.stringify({ version: "v2", prompt: "Build a spending software website with documentation", skipCache: true }) }));
   if (timeout) {
-    expect(response.status).toBe(200);
-    const { spec } = await response.json();
-    expect(spec.summary).toContain("editable starter");
-    expect(spec.pages.map(({ path }: { path: string }) => path)).toEqual(["/", "/api"]);
-    expect(listNodes(spec.pages[1].root).map((node) => node.type)).toContain("DocsReader");
+    expect(response.status).toBe(502);
+    expect(await response.json()).toMatchObject({ code: "incomplete-composition" });
     const composers = vi.mocked(callWithProviderFallback).mock.calls.filter(([opts]) => opts.role === "primary");
     expect(composers).toHaveLength(1);
     expect(composers[0][0]).toMatchObject({ budgetMs: 40000, referenceImages: [] });
