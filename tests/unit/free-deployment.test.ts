@@ -28,8 +28,29 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.restoreAllMocks();
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
+});
+
+it("gives Cloudflare planning time to respond and preserves the remaining budget for OpenRouter", async () => {
+  vi.stubEnv("BECOMES_CLOUDFLARE_TEXT_FREE", "1");
+  let now = Date.now();
+  vi.spyOn(Date, "now").mockImplementation(() => now);
+  const timeout = vi.spyOn(AbortSignal, "timeout");
+  const fetchMock = vi.fn()
+    .mockImplementationOnce(async () => {
+      now += 22_000;
+      return new Response(null, { status: 503 });
+    })
+    .mockResolvedValueOnce(Response.json({ choices: [{ message: { content: '{"ok":true}' } }] }));
+  vi.stubGlobal("fetch", fetchMock);
+
+  const result = await callWithProviderFallback({
+    role: "fast", system: "Return JSON", user: "Test", timeoutMs: 22_000, budgetMs: 27_000,
+  });
+  expect(result.provider).toBe("openrouter");
+  expect(timeout.mock.calls.map(([duration]) => duration)).toEqual([22_000, 5_000]);
 });
 
 it("always routes production calls through a free model with a zero price ceiling", async () => {

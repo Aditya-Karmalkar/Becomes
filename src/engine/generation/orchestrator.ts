@@ -829,7 +829,7 @@ export async function generateSiteV2(params: {
       temperature: 0.35,
       // The planner now returns a compact section brief for every route, not only component names.
       maxTokens: 2400,
-      timeoutMs: 16_000,
+      timeoutMs: freeOnly ? 22_000 : 16_000,
       budgetMs: 27_000,
       signal: params.signal,
       preferredProviderOrder: params.preferredProviderOrder,

@@ -137,9 +137,13 @@ export async function callWithProviderFallback(
     if (provider === "groq" || provider === "cloudflare") {
       if (provider === "cloudflare" ? !cloudflareFree : freeOnly ? !groqFree : !isGroqConfigured()) continue;
       const call = provider === "cloudflare" ? callCloudflareStructured : callGroqStructured;
+      // Workers AI can take longer to return its first output than Groq.
+      const hopTimeout = provider === "cloudflare"
+        ? (opts.role === "fast" ? 22_000 : 28_000)
+        : (opts.role === "fast" ? 8_000 : 14_000);
       const res = await call(freeOnly && index < order.length - 1 ? {
         ...callOptions,
-        timeoutMs: Math.min(callOptions.timeoutMs ?? 18_000, opts.role === "fast" ? 8_000 : 14_000),
+        timeoutMs: Math.min(callOptions.timeoutMs ?? hopTimeout, hopTimeout),
       } : callOptions);
       const ok = recordAttempt(provider, res);
       if (ok) {
