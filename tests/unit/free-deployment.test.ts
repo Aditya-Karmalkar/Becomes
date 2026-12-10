@@ -19,10 +19,12 @@ beforeEach(() => {
   vi.stubEnv("OPENROUTER_COMPOSER_MODEL", "paid/example");
   vi.stubEnv("NVIDIA_API_KEY", "test-nim");
   vi.stubEnv("GROQ_API_KEY", "test-groq");
+  vi.stubEnv("BECOMES_GROQ_FREE", "0");
   vi.stubEnv("GEMINI_API_KEY", "test-gemini");
   vi.stubEnv("CLOUDFLARE_ACCOUNT_ID", "a".repeat(32));
   vi.stubEnv("CLOUDFLARE_API_TOKEN", "test-cloudflare");
   vi.stubEnv("BECOMES_CLOUDFLARE_FREE", "0");
+  vi.stubEnv("BECOMES_CLOUDFLARE_TEXT_FREE", "0");
 });
 
 afterEach(() => {
@@ -60,6 +62,76 @@ it("reports a quota error on both API transports with no provider retry", async 
   const packets = (await streamed.text()).trim().split("\n").map((line) => JSON.parse(line).event);
   expect(packets.at(-1)).toEqual({ type: "failure", error, status: 429 });
   expect(fetchMock).toHaveBeenCalledTimes(2);
+});
+
+it("routes opted-in hosted inference through Groq using its fixed Free-tier model", async () => {
+  vi.stubEnv("BECOMES_GROQ_FREE", "1");
+  vi.stubEnv("OPENROUTER_API_KEY", "");
+  vi.stubEnv("GROQ_PRIMARY_MODEL", "paid/example");
+  const onText = vi.fn();
+  const fetchMock = vi.fn<(url: string, options?: RequestInit) => Promise<Response>>(async () => new Response(
+    'data: {"choices":[{"delta":{"content":"{\\"ok\\":true}"}}]}\n\ndata: [DONE]\n\n',
+    { headers: { "Content-Type": "text/event-stream" } },
+  ));
+  vi.stubGlobal("fetch", fetchMock);
+
+  const result = await callWithProviderFallback({
+    role: "primary", system: "Return JSON", user: "Test", onText, maxTokens: 6000,
+    preferredProviderOrder: ["nvidia-nim"], modelOverride: "paid/example",
+  });
+  expect(result).toMatchObject({ provider: "groq", parsedJson: { ok: true } });
+  expect(onText).toHaveBeenCalledWith('{"ok":true}');
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+  const [url, options] = fetchMock.mock.calls[0];
+  expect(url).toBe("https://api.groq.com/openai/v1/chat/completions");
+  expect(JSON.parse(String(options?.body))).toMatchObject({
+    model: "openai/gpt-oss-120b", max_completion_tokens: 4096, stream: true,
+    response_format: { type: "json_object" }, reasoning_effort: "low",
+  });
+});
+
+it("uses zero-price OpenRouter after a Groq Free rate limit", async () => {
+  vi.stubEnv("BECOMES_GROQ_FREE", "1");
+  const fetchMock = vi.fn<(url: string, options?: RequestInit) => Promise<Response>>()
+    .mockResolvedValueOnce(new Response(null, { status: 429 }))
+    .mockResolvedValueOnce(Response.json({ choices: [{ message: { content: '{"ok":true}' } }] }));
+  vi.stubGlobal("fetch", fetchMock);
+
+  const result = await callWithProviderFallback({ role: "fast", system: "Return JSON", user: "Test", budgetMs: 5000 });
+  expect(result).toMatchObject({ provider: "openrouter", parsedJson: { ok: true } });
+  expect(fetchMock.mock.calls.map(([url]) => new URL(url).hostname)).toEqual(["api.groq.com", "openrouter.ai"]);
+  expect(JSON.parse(String(fetchMock.mock.calls[1][1]?.body)).provider.max_price).toEqual({ prompt: 0, completion: 0, request: 0, image: 0 });
+});
+
+it("uses Cloudflare for hosted text with its own opt-in and fixed models", async () => {
+  vi.stubEnv("BECOMES_CLOUDFLARE_TEXT_FREE", "1");
+  vi.stubEnv("OPENROUTER_API_KEY", "");
+  const fetchMock = vi.fn<(url: string, options?: RequestInit) => Promise<Response>>(async () =>
+    Response.json({ choices: [{ message: { content: '{"ok":true}' } }] }));
+  vi.stubGlobal("fetch", fetchMock);
+
+  const result = await callWithProviderFallback({
+    role: "primary", system: "Return JSON", user: "Test", modelOverride: "paid/example",
+  });
+  expect(result).toMatchObject({ provider: "cloudflare", parsedJson: { ok: true } });
+  const [url, options] = fetchMock.mock.calls[0];
+  expect(url).toBe(`https://api.cloudflare.com/client/v4/accounts/${"a".repeat(32)}/ai/v1/chat/completions`);
+  expect(JSON.parse(String(options?.body))).toMatchObject({ model: "@cf/openai/gpt-oss-120b" });
+  expect(await (await image(request(imagePrompt))).json()).toEqual({ fallback: true });
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+});
+
+it("tries Cloudflare after Groq reaches capacity and avoids OpenRouter when Cloudflare succeeds", async () => {
+  vi.stubEnv("BECOMES_GROQ_FREE", "1");
+  vi.stubEnv("BECOMES_CLOUDFLARE_TEXT_FREE", "1");
+  const fetchMock = vi.fn<(url: string, options?: RequestInit) => Promise<Response>>()
+    .mockResolvedValueOnce(new Response(null, { status: 429 }))
+    .mockResolvedValueOnce(Response.json({ choices: [{ message: { content: '{"ok":true}' } }] }));
+  vi.stubGlobal("fetch", fetchMock);
+
+  const result = await callWithProviderFallback({ role: "fast", system: "Return JSON", user: "Test", budgetMs: 5000 });
+  expect(result).toMatchObject({ provider: "cloudflare", model: "@cf/openai/gpt-oss-20b", parsedJson: { ok: true } });
+  expect(fetchMock.mock.calls.map(([url]) => new URL(url).hostname)).toEqual(["api.groq.com", "api.cloudflare.com"]);
 });
 
 it("keeps legacy and visual-cue requests away from inference and reports missing configuration", async () => {

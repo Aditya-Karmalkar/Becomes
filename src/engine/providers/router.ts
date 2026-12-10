@@ -1,6 +1,7 @@
 import { estimateCallCostUsd, FreeInferenceUnavailable, isFreeOnlyDeployment, recordDailySpend } from "@/engine/guardrails";
+import { callCloudflareStructured, isCloudflareTextFreeConfigured } from "@/engine/providers/cloudflare";
 import { callGeminiStructured, isGeminiConfigured } from "@/engine/providers/gemini";
-import { callGroqStructured, isGroqConfigured } from "@/engine/providers/groq";
+import { callGroqStructured, isGroqConfigured, isGroqFreeConfigured } from "@/engine/providers/groq";
 import { callOpenRouterStructured, isOpenRouterConfigured } from "@/engine/providers/openrouter";
 import {
   callNimStructured,
@@ -8,7 +9,7 @@ import {
   type NimModelCallResult,
 } from "@/engine/providers/nim";
 
-export type ProviderName = "openrouter" | "gemini" | "nvidia-nim" | "groq" | "fallback";
+export type ProviderName = "openrouter" | "gemini" | "nvidia-nim" | "groq" | "cloudflare" | "fallback";
 
 export interface RoutedModelCallResult extends NimModelCallResult {
   provider: ProviderName;
@@ -21,8 +22,7 @@ function isNimConfigured(): boolean {
 }
 
 /**
- * Prefer OpenRouter for composition when configured. Fast calls use the existing
- * chain first, preserving the free quota for the design stage.
+ * Hosted calls use opted-in free accounts and zero-price OpenRouter.
  */
 export async function callWithProviderFallback(
   opts: NimModelCallOptions & {
@@ -32,17 +32,25 @@ export async function callWithProviderFallback(
   }
 ): Promise<RoutedModelCallResult> {
   const freeOnly = isFreeOnlyDeployment();
-  if (freeOnly && !isOpenRouterConfigured()) {
+  const groqFree = freeOnly && isGroqFreeConfigured();
+  const cloudflareFree = freeOnly && isCloudflareTextFreeConfigured();
+  const openRouter = isOpenRouterConfigured();
+  const hostedOrder: ProviderName[] = [];
+  if (groqFree) hostedOrder.push("groq");
+  if (cloudflareFree) hostedOrder.push("cloudflare");
+  if (openRouter) hostedOrder.push("openrouter");
+  if (freeOnly && !hostedOrder.length) {
     throw new FreeInferenceUnavailable(503, "Free generation is not configured for this deployment.");
   }
-  const order: ProviderName[] = freeOnly ? ["openrouter"] :
+  const order: ProviderName[] = freeOnly ? hostedOrder :
     opts.preferredProviderOrder ?? (opts.role === "primary"
       ? ["openrouter", "nvidia-nim", "groq", "gemini"]
       : ["nvidia-nim", "groq", "gemini", "openrouter"]);
   const attempts: RoutedModelCallResult["attempts"] = [];
+  let freeError: FreeInferenceUnavailable | undefined;
   const deadline = opts.budgetMs === undefined ? undefined : Date.now() + opts.budgetMs;
 
-  for (const provider of order) {
+  for (const [index, provider] of order.entries()) {
     if (opts.signal?.aborted) break;
     const remainingMs = deadline === undefined ? undefined : deadline - Date.now();
     if (remainingMs !== undefined && remainingMs <= 0) break;
@@ -52,17 +60,18 @@ export async function callWithProviderFallback(
       allowModelFallback: false,
     };
     if (provider === "openrouter") {
-      if (!isOpenRouterConfigured()) continue;
+      if (!openRouter) continue;
       const res = await callOpenRouterStructured(callOptions);
       const ok = res.parsedJson !== null;
       attempts.push({ provider, model: res.model, latencyMs: res.latencyMs, ok, reason: res.errorReason });
       if (ok) return { ...res, provider, fallbackUsed: attempts.length > 1, attempts };
       opts.onStreamReset?.();
       if (freeOnly && res.httpStatus === 429) {
-        throw new FreeInferenceUnavailable(429, "OpenRouter is limiting free generation. Try again later or after the daily quota resets.");
-      }
-      if (freeOnly && res.httpStatus !== undefined) {
-        throw new FreeInferenceUnavailable(503, "The free generation provider is temporarily unavailable.");
+        freeError = new FreeInferenceUnavailable(429, groqFree || cloudflareFree
+          ? "Free generation is at capacity. Please try again later."
+          : "OpenRouter is limiting free generation. Try again later or after the daily quota resets.");
+      } else if (freeOnly && res.httpStatus !== undefined) {
+        freeError ??= new FreeInferenceUnavailable(503, "The free generation provider is temporarily unavailable.");
       }
       continue;
     }
@@ -122,9 +131,13 @@ export async function callWithProviderFallback(
       continue;
     }
 
-    if (provider === "groq") {
-      if (!isGroqConfigured()) continue;
-      const res = await callGroqStructured(callOptions);
+    if (provider === "groq" || provider === "cloudflare") {
+      if (provider === "cloudflare" ? !cloudflareFree : freeOnly ? !groqFree : !isGroqConfigured()) continue;
+      const call = provider === "cloudflare" ? callCloudflareStructured : callGroqStructured;
+      const res = await call(freeOnly && index < order.length - 1 ? {
+        ...callOptions,
+        timeoutMs: Math.min(callOptions.timeoutMs ?? 18_000, opts.role === "fast" ? 8_000 : 14_000),
+      } : callOptions);
       const ok = res.parsedJson !== null;
       attempts.push({
         provider: "groq",
@@ -136,14 +149,20 @@ export async function callWithProviderFallback(
       if (ok) {
         return {
           ...res,
-          provider: "groq",
+          provider,
           fallbackUsed: attempts.length > 1,
           attempts,
         };
       }
+      opts.onStreamReset?.();
+      if (freeOnly && res.httpStatus !== undefined) {
+        if (res.httpStatus === 429) freeError = new FreeInferenceUnavailable(429, "Free generation is at capacity. Please try again later.");
+        else freeError ??= new FreeInferenceUnavailable(503, "The free generation provider is temporarily unavailable.");
+      }
     }
   }
 
+  if (freeError) throw freeError;
   return {
     rawText: "",
     parsedJson: null,
