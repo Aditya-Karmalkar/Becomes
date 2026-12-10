@@ -14,6 +14,7 @@ import {
   Plus_Jakarta_Sans,
   Space_Grotesk,
 } from "next/font/google";
+import Script from "next/script";
 import "./globals.css";
 
 const jakarta = Plus_Jakarta_Sans({
@@ -167,7 +168,22 @@ export default function RootLayout({
         "h-full",
       ].join(" ")}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col">
+        {children}
+        <Script id="microsoft-clarity" strategy="afterInteractive">
+          {`
+            (function (window, document, projectId) {
+              window.clarity = window.clarity || function () {
+                (window.clarity.q = window.clarity.q || []).push(arguments);
+              };
+              var script = document.createElement("script");
+              script.async = true;
+              script.src = "https://www.clarity.ms/tag/" + projectId;
+              document.head.appendChild(script);
+            })(window, document, "zquh0w0nqp");
+          `}
+        </Script>
+      </body>
     </html>
   );
 }
