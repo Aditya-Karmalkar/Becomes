@@ -1,5 +1,5 @@
 import { strToU8, zipSync } from "fflate";
-import { compositionCss } from "@/engine/rendering/compositionStyles";
+import { compositionCss, compositionRail } from "@/engine/rendering/compositionStyles";
 import { generatedScrollOptions } from "@/engine/rendering/scrollSettings";
 import { dnaToCssVars } from "@/engine/rendering/themeTokens";
 import { resolveProductExhibit, selectProductExhibit } from "@/engine/design/productExhibit";
@@ -23,11 +23,12 @@ function slugifyBrand(brand: string): string {
 }
 
 export function buildExportFiles(spec: SiteSpecV2): Record<string, string> {
-  type ExportNode = Omit<UINode, "children"> & { anchorAliases?: string; children?: ExportNode[] };
+  type ExportNode = Omit<UINode, "children"> & { anchorAliases?: string; rail?: "group" | "leaf"; children?: ExportNode[] };
   const normalizeLayouts = (node: UINode): ExportNode => ({
     ...node,
     layout: resolveNodeLayout(node),
     anchorAliases: siteAnchorAliases(node),
+    rail: compositionRail(node),
     props: node.type === "ProductMockupStage"
       ? { ...node.props, exhibit: resolveProductExhibit(node.props.exhibit, selectProductExhibit(spec.tagline)) }
       : node.props,
@@ -142,6 +143,7 @@ type NodeItem = {
   children?: NodeItem[];
   layout?: Record<string, string | number | undefined>;
   anchorAliases?: string;
+  rail?: "group" | "leaf";
 };
 type RecordItem = { id: string; name: string; category: string; status: string; amount?: string };
 type ScheduleSlot = { id: string; time: string; assignee: string; client: string; status: string };
@@ -224,18 +226,19 @@ export function SiteRenderer() {
       ? "var(--font-display-tech), sans-serif"
       : "var(--font-display-sans), sans-serif";
 
-  const renderNode = (node: NodeItem, insideRail = false, depth = 1): React.ReactNode => {
+  const renderNode = (node: NodeItem, insideRail = false): React.ReactNode => {
     const p = (node.props ?? {}) as Record<string, unknown>;
     const copyAlign = node.layout?.align ?? (p.align === "center" || p.align === "left" ? p.align : undefined);
+    if (!insideRail && node.rail === "leaf") return <div key={node.id} data-page-rail>{renderNode(node, true)}</div>;
     if (["Stack", "Section", "Container", "Cluster", "Grid", "Split"].includes(node.type)) {
       const Tag = node.type === "Section" ? "section" : "div";
       const layout = node.layout;
       const needsRail = node.type === "Section" && Boolean(node.children?.some((child) => child.type !== "Container"));
-      const rootRail = depth === 2 && ["Grid", "Split", "Cluster"].includes(node.type);
+      const rootRail = !insideRail && node.rail === "group";
       const spacing = layout?.spacingKey ?? p.spacingKey;
       const gap = typeof spacing === "string" ? "var(--v2-space-" + spacing + ", 24px)" : undefined;
       const children = (node.children ?? []).map((child) =>
-        renderNode(child, insideRail || node.type === "Container" || needsRail || rootRail, depth + 1)
+        renderNode(child, insideRail || node.type === "Container" || needsRail || rootRail)
       );
       const surfaces: Record<string, string> = {
         canvas: dna.canvas, surface: dna.surface, surfaceAlt: dna.paper2, accent: dna.accent, transparent: "transparent",

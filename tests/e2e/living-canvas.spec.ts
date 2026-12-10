@@ -193,3 +193,55 @@ test("reorders existing elements, changes a button, and replaces a background in
   expect(project).toContain("data-action-tone");
   expect(project).not.toMatch(/data-live-copy|data-living-focus|becomes-cmd-dock/);
 });
+
+test("aligns nested generated content to the navigation rail on desktop and mobile", async ({ page }, testInfo) => {
+  const base = structuredClone(fixture) as SiteSpecV2;
+  base.pages[0].root.children = [
+    { id: "generated-flow", type: "Stack", props: {}, children: [
+      { id: "opening-group", type: "Stack", props: {}, children: [
+        { id: "opening-title", type: "Heading", props: { text: "Track inventory from dock to door", role: "display" } },
+        { id: "opening-description", type: "Text", props: { text: "See incoming inventory and priority shipments in one workspace." } },
+        { id: "opening-actions", type: "Cluster", props: {}, children: [
+          { id: "opening-action", type: "Button", props: { label: "Open workspace", path: "/app" } },
+        ] },
+      ] },
+      { id: "features-group", type: "Grid", layout: { columns: 2 }, props: {}, children: [
+        { id: "incoming-card", type: "Card", props: { title: "Incoming stock", body: "See expected deliveries and match them to purchase orders." } },
+        { id: "outbound-card", type: "Card", props: { title: "Outbound shipments", body: "Monitor shipments awaiting dispatch and resolve exceptions." } },
+      ] },
+      { id: "workflow-section", type: "Section", props: {}, children: [
+        { id: "workflow-title", type: "Heading", props: { text: "Plan the next delivery", role: "section" } },
+      ] },
+    ] },
+  ];
+  await enableControlledStream(page, true, { base, next: base });
+  await page.goto(process.env.LIVING_TEST_URL ?? "/");
+  const metrics = [];
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 860 });
+    await expect(page.getByRole("heading", { name: "Track inventory from dock to door" })).toBeVisible();
+    await page.screenshot({ path: testInfo.outputPath(`generated-alignment-${width}.png`), animations: "disabled" });
+    metrics.push(await page.evaluate(() => {
+      const left = (selector: string) => document.querySelector(selector)!.getBoundingClientRect().left;
+      const navRail = document.querySelector("[data-site-masthead] [data-page-rail]")!;
+      return {
+        edge: navRail.getBoundingClientRect().left + parseFloat(getComputedStyle(navRail).paddingLeft),
+        openingGap: document.querySelector('[data-live-id="opening-title"]')!.getBoundingClientRect().top - navRail.getBoundingClientRect().bottom,
+        heading: left('[data-live-id="opening-title"]'),
+        copy: left('[data-live-id="opening-description"]'),
+        action: left('[data-live-id="opening-action"]'),
+        card: left('[data-live-id="incoming-card"]'),
+        section: left('[data-live-id="workflow-title"]'),
+        cardOffset: left('[data-live-id="outbound-card"]') - left('[data-live-id="incoming-card"]'),
+        overflow: document.documentElement.scrollWidth - innerWidth,
+      };
+    }));
+  }
+  for (const { edge, openingGap, cardOffset, overflow, ...positions } of metrics) {
+    expect(overflow).toBe(0);
+    expect(openingGap).toBeGreaterThanOrEqual(24);
+    for (const [part, position] of Object.entries(positions)) expect(position, part).toBeCloseTo(edge, 0);
+  }
+  expect(metrics[0].cardOffset).toBeGreaterThan(0);
+  expect(metrics[1].cardOffset).toBe(0);
+});

@@ -1,3 +1,20 @@
+import type { UINode } from "@/engine/schemas/siteV2";
+
+const leafTypes = new Set<UINode["type"]>([
+  "Heading", "Text", "Button", "Badge", "MetricFigure", "Card", "Divider", "InteractiveControl",
+]);
+const groupTypes = new Set<UINode["type"]>(["Grid", "Split", "Cluster"]);
+
+/** Apply one page gutter to groups of content regardless of how deeply the model nests them. */
+export function compositionRail(node: UINode): "group" | "leaf" | undefined {
+  if (leafTypes.has(node.type)) return "leaf";
+  if (groupTypes.has(node.type)) return "group";
+  if (node.type === "Stack" && node.children?.some((child) => leafTypes.has(child.type)) &&
+      node.children.every((child) => leafTypes.has(child.type) || groupTypes.has(child.type) || child.type === "Stack")) {
+    return "group";
+  }
+}
+
 /** Shared rules for generated layout nodes in the preview and ZIP export. */
 export const compositionCss = `
 [data-theme-root], [data-export-composition] {
@@ -98,6 +115,9 @@ export const compositionCss = `
   padding-inline: var(--v2-gutter, 1rem);
 }
 [data-compose="Container"][data-nested-rail="true"] { padding-inline: 0; }
+:is([data-root-rail][data-compose="Stack"], [data-page-rail]):where(:not([data-padding])):has(> h1[data-compose-type="display"]) {
+  padding-block-start: clamp(1.75rem, 5cqi, 4.5rem);
+}
 [data-functional-block="embedded"] > section {
   width: 100%;
   max-width: none;
@@ -120,7 +140,7 @@ export const compositionCss = `
 }
 [data-compose][data-width="full"] { max-width: none; }
 [data-compose="Stack"], [data-compose="Container"] { display: flex; flex-direction: column; }
-[data-compose="Stack"]:not(main > [data-compose="Stack"]) { gap: var(--v2-space-sm, 16px); }
+[data-compose="Stack"]:where([data-root-rail], :not(main > [data-compose="Stack"])) { gap: var(--v2-space-sm, 16px); }
 [data-compose="Grid"], [data-compose="Split"] { display: grid; }
 [data-compose="Split"] { align-items: start; }
 [data-compose="Cluster"] { display: flex; flex-wrap: wrap; align-items: center; }
@@ -133,6 +153,7 @@ export const compositionCss = `
 [data-compose][data-gap="md"] { gap: var(--v2-space-md, 24px); }
 [data-compose][data-gap="lg"] { gap: var(--v2-space-xl, 48px); }
 [data-compose][data-align="center"] { text-align: center; }
+[data-compose][data-align="center"] > [data-page-rail] > [data-compose-type]:not([data-copy-align="left"]) { margin-inline: auto; }
 [data-compose="Cluster"][data-align="center"] { justify-content: center; }
 :is([data-compose="Stack"], [data-compose="Container"]):is(
   [data-align="center"],

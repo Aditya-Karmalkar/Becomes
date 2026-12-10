@@ -2,7 +2,7 @@
 
 import React from "react";
 import { LayoutGrid, Menu, X } from "lucide-react";
-import { compositionCss } from "@/engine/rendering/compositionStyles";
+import { compositionCss, compositionRail } from "@/engine/rendering/compositionStyles";
 import { SectionBackdrop } from "@/engine/rendering/SectionBackdrop";
 import { MAX_TREE_DEPTH, resolveNodeLayout, type UINode } from "@/engine/schemas/siteV2";
 import { useSessionV2 } from "@/engine/state/sessionStore";
@@ -76,8 +76,9 @@ function RenderNode({
   let content: React.ReactNode = null;
   const needsSectionRail = node.type === "Section" &&
     Boolean(node.children?.some((child) => child.type !== "Container"));
-  const rootRail = depth === 2 && ["Grid", "Split", "Cluster"].includes(node.type);
-  const childrenInsideRail = insideRail || node.type === "Container" || needsSectionRail || rootRail;
+  const rail = insideRail ? undefined : compositionRail(node);
+  const rootRail = rail === "group";
+  const childrenInsideRail = insideRail || node.type === "Container" || needsSectionRail || rail !== undefined;
   const children = (node.children ?? []).map((child) => (
     <RenderNode
       key={child.id}
@@ -144,7 +145,7 @@ function RenderNode({
     case "InteractiveControl": {
       const inner = <PrimitiveNodeV2 node={node} dna={dna} targetMode={targetMode} liveNode={liveNode}>{children}</PrimitiveNodeV2>;
       content =
-        depth <= 2 && !insideRail ? (
+        rail === "leaf" ? (
           <div data-page-rail>{inner}</div>
         ) : (
           inner
