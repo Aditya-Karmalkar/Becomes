@@ -56,6 +56,7 @@ export async function callGeminiStructured(
         latencyMs: Date.now() - t0,
         fallbackUsed: true,
         errorReason: `Gemini HTTP ${res.status}`,
+        httpStatus: res.status,
       };
     }
 

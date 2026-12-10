@@ -58,7 +58,8 @@ export function useLivingCanvas() {
     try {
       const response = await fetch("/api/transform", {
         method: "POST",
-        headers: { "Content-Type": "application/json", Accept: LIVING_STREAM, "X-Becomes-Transaction": transaction, "X-Becomes-Revision": String(revision) },
+        headers: { "Content-Type": "application/json", Accept: LIVING_STREAM, "X-Becomes-Transaction": transaction,
+          "X-Becomes-Revision": String(revision), "X-Becomes-Diagnostics": "1" },
         body: JSON.stringify(body),
         signal: controller.signal,
       });
@@ -69,6 +70,11 @@ export function useLivingCanvas() {
           performance.measure("becomes:acknowledgement", marks + "start", marks + "begin");
         } else if (event.type === "phase") {
           setStatus(phaseMessages[event.phase]);
+        } else if (event.type === "provider-attempt") {
+          if (event.outcome === "ok") console.info("[Becomes] Inference provider responded", event);
+          else console.warn("[Becomes] Inference provider failed", event);
+        } else if (event.type === "failure") {
+          console.error("[Becomes] Transformation failed", { transaction, status: event.status });
         } else if (event.type === "text") {
           setFocus(null);
           if (!firstText) {
@@ -86,6 +92,9 @@ export function useLivingCanvas() {
         throw new Error("We couldn’t finish your website. Please try generating again.");
       }
       committed = true;
+      if (spec.diagnostics?.provider === "fallback") {
+        console.warn("[Becomes] Showing a built-in layout", { requestId: spec.diagnostics.requestId });
+      }
       performance.mark(marks + "ready");
       performance.measure("becomes:validated-transformation", marks + "start", marks + "ready");
       setStatus(spec.summary || (body.mode === "edit" ? "Change applied." : "Your site is ready."));

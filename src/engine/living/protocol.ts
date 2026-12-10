@@ -17,11 +17,22 @@ const payloadSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("text"), changes: z.array(batchSchema).min(1).max(8) }),
   z.object({ type: z.literal("draft"), spec: siteSpecV2Schema }),
   z.object({ type: z.literal("restore") }),
+  z.object({
+    type: z.literal("provider-attempt"),
+    requestId: z.string().max(64),
+    stage: z.enum(["planning", "composition", "datasets", "retry", "editing"]),
+    provider: z.enum(["openrouter", "groq", "cloudflare", "gemini", "nvidia-nim"]),
+    outcome: z.enum(["ok", "http-error", "timeout", "token-limit", "invalid-output", "provider-error"]),
+    latencyMs: z.number().nonnegative(),
+    httpStatus: z.number().int().min(100).max(599).optional(),
+    providerCode: z.number().int().nonnegative().max(999_999).optional(),
+  }),
   z.object({ type: z.literal("commit"), spec: siteSpecV2Schema }),
   z.object({ type: z.literal("failure"), error: z.string().max(500), status: z.number().int() }),
 ]);
 
 export type LivingEvent = z.infer<typeof payloadSchema>;
+export type ProviderAttemptEvent = Extract<LivingEvent, { type: "provider-attempt" }>;
 export type LivingTextChange = z.infer<typeof batchSchema>;
 export type LivingProgress = (event: LivingEvent) => void;
 export const textKey = (page: string, node: string, field: string) => JSON.stringify([page, node, field]);
@@ -39,6 +50,7 @@ export function streamTransform(req: Request, run: (signal: AbortSignal, publish
   const body = new ReadableStream<Uint8Array>({
     async start(controller) {
       const publish: LivingProgress = (event) => {
+        if (event.type === "provider-attempt" && req.headers.get("x-becomes-diagnostics") !== "1") return;
         if (!signal.aborted) controller.enqueue(encoder.encode(JSON.stringify({ transaction, revision, seq: seq++, event }) + "\n"));
       };
       try {
@@ -79,7 +91,10 @@ export async function readLivingResponse(response: Response, expected: { transac
     if (packet.seq !== sequence || (sequence === 0 && packet.event.type !== "begin")) throw new Error("The transformation stream arrived out of order.");
     sequence++;
     if (packet.event.type === "commit") return packet.event.spec;
-    if (packet.event.type === "failure") throw new Error(packet.event.error);
+    if (packet.event.type === "failure") {
+      onEvent(packet.event);
+      throw new Error(packet.event.error);
+    }
     onEvent(packet.event);
   }
   throw new Error("The transformation ended before it could be committed.");

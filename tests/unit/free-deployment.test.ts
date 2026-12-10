@@ -134,6 +134,29 @@ it("tries Cloudflare after Groq reaches capacity and avoids OpenRouter when Clou
   expect(fetchMock.mock.calls.map(([url]) => new URL(url).hostname)).toEqual(["api.groq.com", "api.cloudflare.com"]);
 });
 
+it.each([false, true])("streams redacted provider errors only for opted-in clients (%s)", async (diagnostics) => {
+  vi.stubEnv("BECOMES_CLOUDFLARE_TEXT_FREE", "1");
+  const upstreamPrivateDetail = "private text from the upstream response";
+  const fetchMock = vi.fn<(url: string, options?: RequestInit) => Promise<Response>>()
+    .mockResolvedValueOnce(Response.json({ errors: [{ code: 10000, message: upstreamPrivateDetail }] }, { status: 403 }))
+    .mockResolvedValueOnce(new Response(null, { status: 429 }));
+  vi.stubGlobal("fetch", fetchMock);
+  const response = await transform(request(generation, {
+    Accept: LIVING_STREAM,
+    "X-Becomes-Transaction": "provider-diagnostics",
+    ...(diagnostics ? { "X-Becomes-Diagnostics": "1" } : {}),
+  }));
+  const raw = await response.text();
+  const events = raw.trim().split("\n").map((line) => JSON.parse(line).event);
+  expect(raw).not.toContain(upstreamPrivateDetail);
+  expect(raw).not.toContain("test-cloudflare");
+  expect(events.at(-1)).toMatchObject({ type: "failure", status: 429 });
+  expect(events.filter((event) => event.type === "provider-attempt")).toEqual(diagnostics ? [
+    expect.objectContaining({ provider: "cloudflare", outcome: "http-error", stage: "planning", httpStatus: 403, providerCode: 10000 }),
+    expect.objectContaining({ provider: "openrouter", outcome: "http-error", stage: "planning", httpStatus: 429 }),
+  ] : []);
+});
+
 it("keeps legacy and visual-cue requests away from inference and reports missing configuration", async () => {
   vi.stubEnv("OPENROUTER_API_KEY", "");
   const fetchMock = vi.fn();

@@ -3,6 +3,7 @@ import { callCloudflareStructured, isCloudflareTextFreeConfigured } from "@/engi
 import { callGeminiStructured, isGeminiConfigured } from "@/engine/providers/gemini";
 import { callGroqStructured, isGroqConfigured, isGroqFreeConfigured } from "@/engine/providers/groq";
 import { callOpenRouterStructured, isOpenRouterConfigured } from "@/engine/providers/openrouter";
+import type { ProviderAttemptEvent } from "@/engine/living/protocol";
 import {
   callNimStructured,
   type NimModelCallOptions,
@@ -29,6 +30,7 @@ export async function callWithProviderFallback(
     responseJsonSchema?: Record<string, unknown>;
     preferredProviderOrder?: ProviderName[];
     budgetMs?: number;
+    onAttempt?: (attempt: Omit<ProviderAttemptEvent, "type" | "requestId" | "stage">) => void;
   }
 ): Promise<RoutedModelCallResult> {
   const freeOnly = isFreeOnlyDeployment();
@@ -47,6 +49,22 @@ export async function callWithProviderFallback(
       ? ["openrouter", "nvidia-nim", "groq", "gemini"]
       : ["nvidia-nim", "groq", "gemini", "openrouter"]);
   const attempts: RoutedModelCallResult["attempts"] = [];
+  const recordAttempt = (provider: ProviderAttemptEvent["provider"], res: NimModelCallResult) => {
+    const ok = res.parsedJson !== null;
+    const reason = res.errorReason ?? "";
+    attempts.push({ provider, model: res.model, latencyMs: res.latencyMs, ok, reason: res.errorReason });
+    opts.onAttempt?.({
+      provider,
+      outcome: ok ? "ok" : res.httpStatus !== undefined ? "http-error"
+        : /timeout|timed out|aborted/i.test(reason) ? "timeout"
+        : /token limit/i.test(reason) ? "token-limit"
+        : /invalid json|non-json|json object/i.test(reason) ? "invalid-output" : "provider-error",
+      latencyMs: Math.max(0, res.latencyMs),
+      httpStatus: res.httpStatus,
+      providerCode: res.providerCode,
+    });
+    return ok;
+  };
   let freeError: FreeInferenceUnavailable | undefined;
   const deadline = opts.budgetMs === undefined ? undefined : Date.now() + opts.budgetMs;
 
@@ -62,8 +80,7 @@ export async function callWithProviderFallback(
     if (provider === "openrouter") {
       if (!openRouter) continue;
       const res = await callOpenRouterStructured(callOptions);
-      const ok = res.parsedJson !== null;
-      attempts.push({ provider, model: res.model, latencyMs: res.latencyMs, ok, reason: res.errorReason });
+      const ok = recordAttempt(provider, res);
       if (ok) return { ...res, provider, fallbackUsed: attempts.length > 1, attempts };
       opts.onStreamReset?.();
       if (freeOnly && res.httpStatus === 429) {
@@ -79,14 +96,7 @@ export async function callWithProviderFallback(
     if (provider === "gemini") {
       if (!isGeminiConfigured()) continue;
       const res = await callGeminiStructured(callOptions);
-      const ok = res.parsedJson !== null;
-      attempts.push({
-        provider: "gemini",
-        model: res.model,
-        latencyMs: res.latencyMs,
-        ok,
-        reason: res.errorReason,
-      });
+      const ok = recordAttempt(provider, res);
       if (res.tokenUsage) {
         recordDailySpend(
           estimateCallCostUsd(
@@ -111,14 +121,7 @@ export async function callWithProviderFallback(
     if (provider === "nvidia-nim") {
       if (!isNimConfigured()) continue;
       const res = await callNimStructured(callOptions);
-      const ok = res.parsedJson !== null;
-      attempts.push({
-        provider: "nvidia-nim",
-        model: res.model,
-        latencyMs: res.latencyMs,
-        ok,
-        reason: res.errorReason,
-      });
+      const ok = recordAttempt(provider, res);
       if (ok) {
         return {
           ...res,
@@ -138,14 +141,7 @@ export async function callWithProviderFallback(
         ...callOptions,
         timeoutMs: Math.min(callOptions.timeoutMs ?? 18_000, opts.role === "fast" ? 8_000 : 14_000),
       } : callOptions);
-      const ok = res.parsedJson !== null;
-      attempts.push({
-        provider: "groq",
-        model: res.model,
-        latencyMs: res.latencyMs,
-        ok,
-        reason: res.errorReason,
-      });
+      const ok = recordAttempt(provider, res);
       if (ok) {
         return {
           ...res,

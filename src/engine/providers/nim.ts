@@ -29,6 +29,7 @@ export interface NimModelCallResult {
   };
   errorReason?: string;
   httpStatus?: number;
+  providerCode?: number;
 }
 
 export function extractSafeJson(raw: string): Record<string, unknown> | null {
@@ -225,6 +226,7 @@ export async function callNimStructured(
     if (opts.signal?.aborted || opts.allowModelFallback === false || (opts.modelOverride && !opts.allowModelFallback)) {
       return {
         ...first,
+        httpStatus: first.status >= 400 ? first.status : undefined,
         model: requestedModel,
         latencyMs: Date.now() - t0,
         fallbackUsed: false,
@@ -248,6 +250,7 @@ export async function callNimStructured(
       latencyMs: Date.now() - t0,
       fallbackUsed: true,
       tokenUsage: second.usage ?? first.usage,
+      httpStatus: second.status >= 400 ? second.status : undefined,
       errorReason: second.ok
         ? `Primary failed (${first.errorReason}), recovered on ${fallbackModel}`
         : second.errorReason ?? first.errorReason,

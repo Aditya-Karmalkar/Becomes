@@ -37,7 +37,15 @@ export async function callCloudflareStructured(opts: NimModelCallOptions): Promi
       }),
       signal: providerSignal(opts.timeoutMs ?? 20_000, opts.signal),
     });
-    if (!response.ok) return failure(`Cloudflare Workers AI HTTP ${response.status}`, response.status);
+    if (!response.ok) {
+      const data: { errors?: Array<{ code?: unknown }>; error?: { code?: unknown } } | null =
+        await response.json().catch(() => null);
+      const code = data?.errors?.[0]?.code ?? data?.error?.code;
+      return {
+        ...failure(`Cloudflare Workers AI HTTP ${response.status}`, response.status),
+        providerCode: typeof code === "number" && Number.isInteger(code) && code >= 0 && code <= 999_999 ? code : undefined,
+      };
+    }
 
     const data = await readChatCompletion(response, opts.onText);
     const choice = data.choices?.[0];

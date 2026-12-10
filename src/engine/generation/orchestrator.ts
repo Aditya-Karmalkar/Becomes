@@ -10,7 +10,7 @@ import { exactComponentEdit, exactTextEdit, selectedCopyPatch } from "@/engine/e
 import { readNodeTarget, listNodes, readTextField } from "@/engine/editing/editTargets";
 import { watchEditPreview } from "@/engine/living/editPreview";
 import { completedObjects } from "@/engine/living/lines";
-import type { LivingProgress } from "@/engine/living/protocol";
+import type { LivingProgress, ProviderAttemptEvent } from "@/engine/living/protocol";
 import { FreeInferenceUnavailable, isFreeOnlyDeployment } from "@/engine/guardrails";
 import { localizeFixtureToBrand, pickDomainFixtureForPrompt } from "@/engine/generation/fixtures";
 import { selectLocalComposition } from "@/engine/generation/localComposition";
@@ -791,10 +791,16 @@ export async function generateSiteV2(params: {
     /^build a corporate spend management and corporate cards saas website (?:like ramp|for spendwell)\.?$/i.test(params.prompt.trim());
   const freeOnly = isFreeOnlyDeployment();
   let providerUnavailable: Awaited<ReturnType<typeof callWithProviderFallback>> | undefined;
-  const callGenerationModel: typeof callWithProviderFallback = async (options) => {
+  const callGenerationModel = async (
+    stage: ProviderAttemptEvent["stage"],
+    options: Parameters<typeof callWithProviderFallback>[0],
+  ) => {
     if (providerUnavailable) return providerUnavailable;
     try {
-      return await callWithProviderFallback(options);
+      return await callWithProviderFallback({
+        ...options,
+        onAttempt: (attempt) => params.progress?.({ type: "provider-attempt", requestId: params.requestId, stage, ...attempt }),
+      });
     } catch (error) {
       if (!(error instanceof FreeInferenceUnavailable) || (!localComposition && (!enterprise || error.status !== 429))) throw error;
       providerUnavailable = { model: "deterministic-fallback", provider: "fallback", attempts: [], parsedJson: null,
@@ -816,7 +822,7 @@ export async function generateSiteV2(params: {
     params.progress?.({ type: "phase", phase: "planning" });
     // Stage 1: Compact Information Architecture Plan (ordered multi-provider fast call)
     const s1Prompts = buildStage1PlannerPrompt(params.prompt);
-    const s1Result = await callGenerationModel({
+    const s1Result = await callGenerationModel("planning", {
       role: "fast",
       system: s1Prompts.system,
       user: s1Prompts.user + directionBrief + planningReferenceNote,
@@ -1001,7 +1007,7 @@ export async function generateSiteV2(params: {
   const interruptedPageBatches: unknown[][] = [];
 
   const [s2PagesResult, s2DataResult] = await Promise.all([
-    callGenerationModel({
+    callGenerationModel("composition", {
       role: "primary",
       modelOverride: compositionModel,
       allowModelFallback: !pinnedComposition,
@@ -1035,7 +1041,7 @@ export async function generateSiteV2(params: {
           parsedJson: { datasets: params.fixedDatasets },
           errorReason: undefined,
         })
-      : callGenerationModel({
+      : callGenerationModel("datasets", {
           role: "fast",
           system: s2DataPrompts.system,
           user: s2DataPrompts.user,
@@ -1155,7 +1161,7 @@ export async function generateSiteV2(params: {
     const completionInstruction = retryPaths.size
       ? "\n\nComplete each supplied route. A product homepage needs body content beyond a title, description, and footer. Use a product walkthrough or a substantive section grounded in the brief. Keep the response compact enough to finish every route."
       : "";
-    const altResult = await callGenerationModel({
+    const altResult = await callGenerationModel("retry", {
       role: "primary",
       modelOverride: compositionModel,
       allowModelFallback: !pinnedComposition,
@@ -1361,6 +1367,7 @@ export async function editSiteV2(params: {
     timeoutMs: 14_000,
     budgetMs: 26_000,
     signal: params.signal,
+    onAttempt: (attempt) => params.progress?.({ type: "provider-attempt", requestId: params.requestId, stage: "editing", ...attempt }),
     ...(params.progress ? watchEditPreview(params.spec, params.currentPath, params.selectedNodeId, params.progress) : {}),
   });
   params.signal?.throwIfAborted();
