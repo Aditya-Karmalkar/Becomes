@@ -359,6 +359,43 @@ function coerceRawPage(raw: unknown, idx: number): PageSpecV2 | null {
   return { id, path, title, surfaceType, root: rootNode, chrome: chrome.data };
 }
 
+function expandCompactPage(raw: unknown, index: number): unknown {
+  if (!raw || typeof raw !== "object") return raw;
+  const page = raw as Record<string, unknown>;
+  if (page.root || !Array.isArray(page.sections)) return raw;
+  const prefix = `retry-${index + 1}`;
+  const sections = page.sections.flatMap((value, sectionIndex): UINode[] => {
+    if (!value || typeof value !== "object") return [];
+    if ("type" in value || "component" in value) {
+      const node = coerceNode(value, sectionIndex, prefix);
+      return node ? [node] : [];
+    }
+    const id = `${prefix}-section-${sectionIndex + 1}`;
+    const { heading, text, cards, blocks, align } = value as Record<string, unknown>;
+    const children: UINode[] = [];
+    if (typeof heading === "string" && heading.trim()) children.push({
+      id: id + "-heading", type: "Heading", props: { text: heading, role: sectionIndex === 0 ? "display" : "section" },
+    });
+    if (typeof text === "string" && text.trim()) children.push({ id: id + "-copy", type: "Text", props: { text } });
+    const cardNodes = Array.isArray(cards) ? cards.flatMap((card, cardIndex): UINode[] =>
+      card && typeof card.title === "string" && typeof card.body === "string" && card.body.trim()
+        ? [{ id: `${id}-card-${cardIndex + 1}`, type: "Card", props: { title: card.title, body: card.body } }] : []).slice(0, 4) : [];
+    if (cardNodes.length) children.push({ id: id + "-grid", type: "Grid", props: {},
+      layout: { columns: Math.min(cardNodes.length, 4) as 1 | 2 | 3 | 4 }, children: cardNodes });
+    if (Array.isArray(blocks)) {
+      for (const [blockIndex, block] of blocks.slice(0, 4).entries()) {
+        const node = coerceNode(block, blockIndex, id);
+        if (node) children.push(node);
+      }
+    }
+    return children.length ? [{ id, type: "Section", props: {}, children: [{
+      id: id + "-content", type: "Container", props: {},
+      layout: align === "center" ? { align: "center" } : undefined, children,
+    }] }] : [];
+  }).slice(0, 10);
+  return { ...page, root: { id: prefix + "-root", type: "Stack", props: {}, children: sections } };
+}
+
 function coerceDatasets(
   rawDs: Record<string, unknown>,
   fallbackDs: SiteSpecV2["datasets"]
@@ -1216,6 +1253,9 @@ export async function generateSiteV2(params: {
 
     const altRepairs: string[] = [];
     let alternativeComposition = readComposition(altResult) ?? (retryStreamPages.length ? { pages: retryStreamPages } : null);
+    if (retryInterruptedPages && alternativeComposition && Array.isArray(alternativeComposition.pages)) {
+      alternativeComposition = { ...alternativeComposition, pages: alternativeComposition.pages.map(expandCompactPage) };
+    }
     if (targeted && alternativeComposition && Array.isArray(alternativeComposition.pages)) {
       const first = readComposition(s2PagesResult);
       const originalPages = recoveredStreamPages ?? (Array.isArray(first?.pages) ? first.pages : []);
@@ -1252,6 +1292,9 @@ export async function generateSiteV2(params: {
       repairs.push(`Discarded weak initial composition (${discardReason}); adopted alternative (${altResult.provider})`);
     } else {
       repairs.push(`Evaluated alternative composition (${altResult.provider}); kept initial composition`);
+      for (const repair of altRepairs.filter((entry) => !entry.startsWith("Incomplete composition for ")).slice(0, 3)) {
+        repairs.push(`Alternative composition: ${repair}`);
+      }
       if (altResult.errorReason) repairs.push(`Alternative composition (${altResult.errorReason})`);
     }
   }

@@ -70,7 +70,12 @@ it.each([false, true])("retries the timed-out Enterprise homepage (free-only: %s
     if (isComposition && maxTokens !== 3200) now += 32_013;
     else if (!isComposition && !isData) now += 12_012;
     if (isComposition && maxTokens === 3200 && freeOnly) {
-      onText?.('{"pages":[' + JSON.stringify(page) + '],"unfinished"');
+      const compact = { path: "/", title: "Spend overview", sections: [
+        { heading: "Control card spend", text: "Set the rules before your corporate cards are used.", align: "center" },
+        { heading: "Review exceptions", text: "Send purchases beyond the agreed limit to the correct reviewer.",
+          cards: [{ title: "Approval policy", body: "Route exceptions to the person who owns the budget." }] },
+      ] };
+      onText?.('{"pages":[' + JSON.stringify(compact) + '],"unfinished"');
       onStreamReset?.();
     }
     const parsedJson = isComposition
@@ -89,7 +94,10 @@ it.each([false, true])("retries the timed-out Enterprise homepage (free-only: %s
   expect(response.status).toBe(200);
   const { spec } = await response.json();
   expect(spec.diagnostics).toMatchObject({ alternativeAttempted: true, incompletePaths: [] });
-  expect(spec.pages[0].root.id).toBe("root");
+  expect(spec.pages[0].root.id).toBe(freeOnly ? "retry-1-root" : "root");
+  if (freeOnly) expect(listNodes(spec.pages[0].root)).toEqual(expect.arrayContaining([
+    expect.objectContaining({ type: "Card", props: expect.objectContaining({ title: "Approval policy" }) }),
+  ]));
   expect(calls).toHaveBeenCalledTimes(freeOnly ? 3 : 4);
   expect(calls.mock.lastCall?.[0]).toMatchObject({
     role: "primary", preferFastModel: true, maxTokens: 3200, referenceImages: [], budgetMs: 22_000,

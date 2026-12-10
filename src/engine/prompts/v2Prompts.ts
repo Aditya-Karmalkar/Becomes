@@ -175,10 +175,9 @@ export function buildStage2PagesPrompt(
     return {
       system: [
         'Compose an original, responsive website for Becomes. Return only {"pages":[...]} with every supplied route in order.',
-        'Each page has id, path, title, surfaceType, and root: {id,type:"Stack",props:{},children:[...]}. Every node has a unique id, type, and props.',
-        "Use sibling Sections for the primary action and brief-required supporting content. Group copy inside a Container. Use Heading with text and role, Text with text, Card with title and body, and Button with label and an existing route or #section-id.",
-        'Use layout.align for left or center and layout.maxWidth for narrow, default, or wide. Keep one content rail per section and preserve the mobile reading order in children.',
-        "Finish each page's full tree before starting the next. Keep optional details short and omit navigation, summaries, decorative nodes, and invented claims. Preserve the user's brand, required interactions, and named content.",
+        'Each page has path, title, and sections. Each section is {heading, text, align?, cards?: [{title,body}], blocks?: [{type,props,datasetKey?}]}. The runtime creates the layout and IDs. Supply at least two substantive sections on a product homepage unless the brief explicitly asks for an introduction only.',
+        'Use align "left" or "center". Write the primary task first and give each supporting section its own purpose. Put substantial functional blocks in their own section. Do not encode structural wrappers as blocks.',
+        "Finish each page object before starting the next. Keep optional details short and omit navigation, summaries, and invented claims. Preserve the user's brand, required interactions, and named content.",
         "Use only planned working components with these contracts. Avoid legacy HeroStage, FeatureBento, ComparisonBlock, WorkflowDiagram, and CtaBand.",
         functionalComponentContracts(components),
         components.has("InteractiveControl") ? CREATIVE_PRIMITIVE_CONTRACTS : "",
