@@ -99,6 +99,35 @@ it.each([false, true])("retries the timed-out Enterprise homepage (free-only: %s
   expect(calls.mock.lastCall?.[0].system).not.toContain("CommerceCatalog props");
 });
 
+it("keeps an Enterprise plan and retries composition when optional datasets hit quota", async () => {
+  const apiPage = { ...page, id: "docs", path: "/docs", title: "Integration guide", surfaceType: "docs" };
+  const calls = vi.mocked(callWithProviderFallback);
+  calls.mockImplementation(async ({ system, preferFastModel }) => {
+    if (system.includes("Stage-2B")) throw new FreeInferenceUnavailable(429, "Dataset quota exhausted");
+    const isComposition = system.includes("Compose an original");
+    const parsedJson = isComposition
+      ? preferFastModel ? { pages: [page, apiPage] } : null
+      : { brandName: "Ledgerline", tagline: "Control corporate card spend.", surfaceMode: "marketing",
+          visualConcept: ["Editorial navigation", "Calm evergreen palette"],
+          pages: [{ id: "home", path: "/", title: "Overview", surfaceType: "marketing", components: ["Section"],
+            sectionPlan: [{ component: "Section", job: "Explain controls", composition: "A clear introduction", content: ["Review card limits", "Follow approvals"] }] },
+            { id: "docs", path: "/docs", title: "Integration guide", surfaceType: "docs", components: ["Section"] }],
+        };
+    return { provider: parsedJson ? "cloudflare" : "fallback", model: "test", attempts: [], rawText: "", parsedJson,
+      latencyMs: 1, fallbackUsed: !parsedJson, errorReason: parsedJson ? undefined : "Cloudflare timed out" };
+  });
+  const response = await POST(new Request("http://localhost/api/transform", { method: "POST",
+    headers: { "x-forwarded-for": "dataset-quota-regression" },
+    body: JSON.stringify({ version: "v2", directionId: "software-enterprise", prompt: brief + " Include documentation.", skipCache: true }) }));
+  expect(response.status).toBe(200);
+  const { spec } = await response.json();
+  expect(spec.brandName).toBe("Ledgerline");
+  expect(spec.diagnostics).toMatchObject({ provider: "cloudflare", alternativeAttempted: true, incompletePaths: [] });
+  expect(spec.pages.map(({ path }: { path: string }) => path)).toEqual(["/", "/docs"]);
+  expect(spec.diagnostics.repairs).not.toEqual(expect.arrayContaining([expect.stringContaining("Stage 1 fallback plan")]));
+  expect(calls.mock.lastCall?.[0].user).toContain("Review card limits Follow approvals");
+});
+
 it.each([
   { items: [{ id: "overview", label: "Overview", path: "/" }], primaryCtaLabel: "Review the Enterprise architecture and deployment requirements" },
   { items: [{ id: 42, label: 99, path: "/" }], primaryCtaLabel: "" },

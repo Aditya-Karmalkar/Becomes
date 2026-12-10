@@ -30,7 +30,7 @@ import {
 } from "@/engine/prompts/v2Prompts";
 import { generateVisualDesignCue } from "@/engine/providers/nim";
 import { designModelChoices, type DesignModelChoice } from "@/engine/providers/designModelChoices";
-import { callWithProviderFallback, type ProviderName } from "@/engine/providers/router";
+import { callWithProviderFallback, type ProviderName, type RoutedModelCallResult } from "@/engine/providers/router";
 import {
   compositionPathSchema,
   designContractSchema,
@@ -116,6 +116,11 @@ const stage1PlanSchema = z.object({
 
 function resolvePreset(raw: string): ThemePresetId {
   return raw in THEME_PRESETS ? (raw as ThemePresetId) : "cobalt-sky";
+}
+
+function planText(value: unknown): string | undefined {
+  if (typeof value === "string") return value.trim();
+  if (Array.isArray(value)) return value.filter((part): part is string => typeof part === "string").join(" ").trim() || undefined;
 }
 
 function buildFallbackPlanFromPrompt(prompt: string, fixture = pickDomainFixtureForPrompt(prompt)): Stage1Plan {
@@ -790,7 +795,7 @@ export async function generateSiteV2(params: {
   const spendEvaluationPreset = enterprise &&
     /^build a corporate spend management and corporate cards saas website (?:like ramp|for spendwell)\.?$/i.test(params.prompt.trim());
   const freeOnly = isFreeOnlyDeployment();
-  let providerUnavailable: Awaited<ReturnType<typeof callWithProviderFallback>> | undefined;
+  let providerUnavailable: RoutedModelCallResult | undefined;
   const callGenerationModel = async (
     stage: ProviderAttemptEvent["stage"],
     options: Parameters<typeof callWithProviderFallback>[0],
@@ -802,10 +807,12 @@ export async function generateSiteV2(params: {
         onAttempt: (attempt) => params.progress?.({ type: "provider-attempt", requestId: params.requestId, stage, ...attempt }),
       });
     } catch (error) {
-      if (!(error instanceof FreeInferenceUnavailable) || (!localComposition && (!enterprise || error.status !== 429))) throw error;
-      providerUnavailable = { model: "deterministic-fallback", provider: "fallback", attempts: [], parsedJson: null,
+      if (!(error instanceof FreeInferenceUnavailable) ||
+          (stage !== "datasets" && !localComposition && (!enterprise || error.status !== 429))) throw error;
+      const unavailable: RoutedModelCallResult = { model: "deterministic-fallback", provider: "fallback", attempts: [], parsedJson: null,
         rawText: "", latencyMs: 0, fallbackUsed: true, httpStatus: error.status, errorReason: error.message };
-      return providerUnavailable;
+      if (stage !== "datasets") providerUnavailable = unavailable;
+      return unavailable;
     }
   };
   const planningReference = selectBuiltInReferences(params.prompt, directionTitle);
@@ -844,12 +851,21 @@ export async function generateSiteV2(params: {
       const obj = { ...(rawS1Candidate as Record<string, unknown>) };
       obj.surfaceMode = coerceSurfaceType(obj.surfaceMode, "/");
       obj.compositionPath = obj.compositionPath === "creative" ? "creative" : "fast";
+      obj.visualConcept = planText(obj.visualConcept)?.slice(0, 260);
+      obj.imageQuery = planText(obj.imageQuery);
+      obj.domainEntityNoun = planText(obj.domainEntityNoun);
+      if (obj.designContract && typeof obj.designContract === "object") {
+        const contract = obj.designContract as Record<string, unknown>;
+        obj.designContract = { ...contract, direction: planText(contract.direction), signature: planText(contract.signature) };
+      }
       if (obj.intentContract && typeof obj.intentContract === "object") {
         const ic = obj.intentContract as Record<string, unknown>;
         obj.intentContract = {
           ...ic,
           surface: coerceSurfaceType(ic.surface ?? obj.surfaceMode, "/"),
           compositionPath: ic.compositionPath === "creative" ? "creative" : obj.compositionPath,
+          primaryJob: planText(ic.primaryJob),
+          unsupportedNote: planText(ic.unsupportedNote),
         };
       }
       if (Array.isArray(obj.pages)) {
@@ -864,9 +880,16 @@ export async function generateSiteV2(params: {
             surfaceType: coerceSurfaceType(p.surfaceType, typeof p.path === "string" ? p.path : "/"),
             sectionPlan: Array.isArray(p.sectionPlan) ? p.sectionPlan.flatMap((entry) => {
               if (!entry || typeof entry !== "object") return [];
-              // Keep the section brief even when the model invents a component name.
-              return [{ ...entry, component: coerceComponentType(entry.component) ?? "Section" }];
+              const job = planText(entry.job);
+              const composition = planText(entry.composition);
+              const content = planText(entry.content);
+              if (!job || job.length < 4 || !composition || composition.length < 4 || !content || content.length < 4) return [];
+              return [{ component: coerceComponentType(entry.component) ?? "Section", job, composition,
+                content, interaction: planText(entry.interaction) }];
             }).slice(0, 10) : undefined,
+            acceptanceChecks: Array.isArray(p.acceptanceChecks) ? p.acceptanceChecks
+              .flatMap((entry) => typeof entry === "string" && entry.trim().length >= 8 ? [entry.trim().slice(0, 180)] : [])
+              .slice(0, 5) : undefined,
             components: (() => {
               const mapped = Array.isArray(p.components)
                 ? p.components.map((c) => coerceComponentType(c)).filter((c): c is UINode["type"] => c !== null)
@@ -903,7 +926,7 @@ export async function generateSiteV2(params: {
       plan = normalizePlanForRequest(params.prompt, plan);
     } else {
       repairs.push(
-        `Stage 1 fallback plan (${s1Result.errorReason ?? s1Parsed.error.issues[0]?.message ?? "invalid plan"})`
+        `Stage 1 fallback plan (${s1Result.errorReason ?? s1Parsed.error.issues.map((issue) => issue.path.join(".")).slice(0, 4).join(", ") ?? "invalid plan"})`
       );
       plan = buildFallbackPlanFromPrompt(params.prompt, localComposition);
       plan = normalizePlanForRequest(params.prompt, plan);

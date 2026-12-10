@@ -1626,7 +1626,7 @@ export const EDITORIAL_PORTFOLIO_FIXTURE: SiteSpecV2 = {
 
 export function pickDomainFixtureForPrompt(prompt: string): SiteSpecV2 {
   const lower = prompt.toLowerCase();
-  if (/(portfolio|motion|design|studio|architect|film|agency|creative|artist)/.test(lower)) {
+  if (/\b(?:portfolio|motion|design|studio|architects?|film|agency|creative|artists?)\b/.test(lower)) {
     return EDITORIAL_PORTFOLIO_FIXTURE;
   }
   if (/(care|caregiver|schedule|visit|clinic|patient|shift|calendar|booking|nurse|elder|plumb|dispatch|field)/.test(lower)) {
