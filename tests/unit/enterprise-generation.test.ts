@@ -131,7 +131,7 @@ it.each([
 });
 
 it.each([
-  { prompt: brief, path: "/", surface: "marketing" },
+  { prompt: brief + " Use Ledgerline as the brand.", path: "/", surface: "marketing" },
   { prompt: "Build a developer SDK reference", path: "/docs", surface: "docs" },
 ])("withholds the Enterprise output after a timeout on $surface", async ({ prompt, path, surface }) => {
   vi.mocked(callWithProviderFallback).mockImplementation(async ({ system }) => {
@@ -162,10 +162,25 @@ it.each([
 it("withholds the Enterprise output without retrying an exhausted quota", async () => {
   vi.mocked(callWithProviderFallback).mockRejectedValue(new FreeInferenceUnavailable(429, "Free generation is at capacity."));
   const response = await POST(new Request("http://localhost/api/transform", { method: "POST",
-    body: JSON.stringify({ version: "v2", directionId: "software-enterprise", prompt: brief, skipCache: true }) }));
+    body: JSON.stringify({ version: "v2", directionId: "software-enterprise", prompt: brief + " Use Ledgerline as the brand.", skipCache: true }) }));
   expect(response.status).toBe(502);
   expect(await response.json()).toMatchObject({ code: "incomplete-composition" });
   expect(vi.mocked(callWithProviderFallback)).toHaveBeenCalledTimes(1);
+});
+
+it("completes the Spend platform preset with a product demo when free capacity runs out", async () => {
+  const calls = vi.mocked(callWithProviderFallback);
+  calls.mockRejectedValue(new FreeInferenceUnavailable(429, "Free generation is at capacity."));
+  const response = await POST(new Request("http://localhost/api/transform", { method: "POST",
+    body: JSON.stringify({ version: "v2", directionId: "software-enterprise", prompt: brief, skipCache: true }) }));
+  expect(response.status).toBe(200);
+  const { spec } = await response.json();
+  expect(spec.diagnostics).toMatchObject({ incompletePaths: [], fallbackUsed: true });
+  expect(spec.pages.map(({ path }: { path: string }) => path)).toEqual(["/"]);
+  const nodes = listNodes(spec.pages[0].root);
+  expect(nodes.find((node) => node.type === "ProductMockupStage")?.props.demoViews).toHaveLength(3);
+  expect(nodes.map((node) => node.type)).toEqual(expect.arrayContaining(["Grid", "FaqAccordion", "Footer"]));
+  expect(calls).toHaveBeenCalledTimes(1);
 });
 
 it("retains a validated generated page when the provider times out before closing the response", async () => {

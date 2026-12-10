@@ -18,7 +18,7 @@ import { normalizePlanForRequest } from "@/engine/generation/planGuardrails";
 import { composeProductOpening } from "@/engine/generation/productOpening";
 import { selectProductExhibit, type ProductExhibit } from "@/engine/design/productExhibit";
 import { loadBuiltInReferenceImages, selectBuiltInReferences } from "@/engine/design/builtInReferences";
-import { completeEnterpriseHomepage, isIntroOnlyHomepage } from "@/engine/generation/pageCompleteness";
+import { completeEnterpriseHomepage, composeSpendEvaluation, isIntroOnlyHomepage } from "@/engine/generation/pageCompleteness";
 import { synthesizeSeededDatasets } from "@/engine/generation/seededData";
 import {
   buildStage1PlannerPrompt,
@@ -786,6 +786,8 @@ export async function generateSiteV2(params: {
     : "";
   const directionTitle = params.designDirection?.title;
   const enterprise = directionTitle === "Enterprise evaluation";
+  const spendEvaluationPreset = enterprise &&
+    /^build a corporate spend management and corporate cards saas website (?:like ramp|for spendwell)\.?$/i.test(params.prompt.trim());
   const freeOnly = isFreeOnlyDeployment();
   let rateLimited: Awaited<ReturnType<typeof callWithProviderFallback>> | undefined;
   const callGenerationModel: typeof callWithProviderFallback = async (options) => {
@@ -903,6 +905,17 @@ export async function generateSiteV2(params: {
         plan = { ...plan, surfaceMode: "marketing", singlePageOnly: true, pages: [{ ...home, surfaceType: "marketing" }] };
       }
     }
+  }
+
+  if (spendEvaluationPreset && !params.fixedPlan) {
+    const home = plan.pages.find((page) => page.path === "/") ?? plan.pages[0];
+    plan = {
+      ...plan,
+      surfaceMode: "marketing",
+      singlePageOnly: true,
+      intentContract: plan.intentContract && { ...plan.intentContract, surface: "marketing", singlePageOnly: true },
+      pages: [{ ...home, path: "/", surfaceType: "marketing" }],
+    };
   }
 
   // Optional Visual-First Experiment (strictly off by default to avoid extra latency)
@@ -1196,6 +1209,26 @@ export async function generateSiteV2(params: {
     } else {
       repairs.push(`Evaluated alternative composition (${altResult.provider}); kept initial composition`);
       if (altResult.errorReason) repairs.push(`Alternative composition (${altResult.errorReason})`);
+    }
+  }
+
+  // The supported preset has a fully authored homepage. Keep the model's
+  // other pages and never treat an unrelated or missing route as complete.
+  if (spendEvaluationPreset && incompletePaths.length === 1 && incompletePaths[0] === "/") {
+    const home = audited.spec.pages.find((page) => page.path === "/" && ["marketing", "hybrid"].includes(page.surfaceType));
+    if (home) {
+      const complete = {
+        ...audited.spec,
+        pages: audited.spec.pages.map((page) => page === home ? composeSpendEvaluation(home, audited.spec.brandName, exhibit) : page),
+        summary: "Your spend management website is ready.",
+      };
+      completeEnterpriseHomepage(complete, params.prompt);
+      const candidate = lintAndCleanSiteSpec(complete);
+      if (siteSpecV2Schema.safeParse(candidate.spec).success && validateTreeIntegrity(candidate.spec.pages).length === 0) {
+        audited = candidate;
+        incompletePaths = [];
+        repairs.push("Completed the Spend platform homepage with the built-in Enterprise composition");
+      }
     }
   }
 

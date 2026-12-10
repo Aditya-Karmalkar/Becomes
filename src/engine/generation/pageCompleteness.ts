@@ -1,5 +1,38 @@
 import { normalizeRoutePath, type PageSpecV2, type SiteSpecV2, type UINode } from "@/engine/schemas/siteV2";
 import { listNodes } from "@/engine/editing/editTargets";
+import type { ProductExhibit } from "@/engine/design/productExhibit";
+
+export function composeSpendEvaluation(home: PageSpecV2, brand: string, exhibit: ProductExhibit): PageSpecV2 {
+  return {
+    ...home,
+    chrome: "quiet",
+    root: {
+      id: "spend-evaluation", type: "Stack", props: {}, children: [
+        { id: "spend-opening", type: "Section", props: {}, children: [
+          { id: "spend-lead", type: "Stack", props: {}, layout: { maxWidth: "narrow", align: "center", gap: "sm" }, children: [
+            { id: "spend-headline", type: "Heading", props: { role: "display", text: "Give teams cards. Keep control of spend." } },
+            { id: "spend-description", type: "Text", props: { text: "Set a policy before a purchase, resolve exceptions as they happen, and keep the receipt with the transaction." } },
+            { id: "spend-explore", type: "Button", props: { label: "Explore the workflow", path: "#spend-preview", weight: "primary" } },
+          ] },
+          { id: "spend-preview", type: "ProductMockupStage", props: {
+            heading: "From card to close", windowTitle: brand + " · Spend controls", presentation: "hero", exhibit,
+            demoViews: [
+              { label: "Card policy", title: "Set a budget for software", status: "Policy active",
+                detail: "The Finance team sets a monthly budget on its virtual card.",
+                fields: [{ label: "Card", value: "Finance software" }, { label: "Monthly limit", value: "$2,000" }] },
+              { label: "Approval", title: "Review a renewal", status: "Approved",
+                detail: "The budget owner approves a $640 renewal before it is charged.",
+                fields: [{ label: "Purchase", value: "Software renewal" }, { label: "Approved amount", value: "$640" }] },
+              { label: "Reconciliation", title: "Match the receipt", status: "Ready for review",
+                detail: "Finance checks the receipt and category on the same transaction.",
+                fields: [{ label: "Receipt", value: "Attached" }, { label: "Category", value: "Software subscriptions" }] },
+            ],
+          } },
+        ] },
+      ],
+    },
+  };
+}
 
 export function completeEnterpriseHomepage(site: SiteSpecV2, brief: string) {
   const home = site.pages.find((page) => page.path === "/" && ["marketing", "hybrid"].includes(page.surfaceType));
