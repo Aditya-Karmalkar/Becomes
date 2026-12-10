@@ -1,6 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { PUBLIC_NAVIGATION } from "@/lib/publicNavigation";
+import { PublicFooter } from "@/components/PublicPage";
 import { ThinkingOrb } from "thinking-orbs";
 import { LiveText } from "./LiveText";
 import { DesignDirectionPicker } from "./DesignDirectionPicker";
@@ -33,6 +36,13 @@ export function HeroSection() {
     let cancelled = false;
     void Promise.resolve().then(() => {
       if (cancelled) return;
+      const presetId = new URLSearchParams(window.location.search).get("example");
+      const preset = EXAMPLE_PRESETS.find((item) => item.id === presetId);
+      if (preset) {
+        setPrompt(preset.prompt);
+        inputRef.current?.focus();
+        return;
+      }
       const restored = loadTabSession();
       if (restored?.spec && !restored.spec.diagnostics?.incompletePaths?.length) {
         setSiteSpecV2(restored.spec);
@@ -64,6 +74,12 @@ export function HeroSection() {
     }
     const next = await living.run({ version: "v2", mode: "initial", prompt, directionId }, 0);
     if (next) {
+      const url = new URL(window.location.href);
+      if (url.searchParams.has("example")) {
+        url.searchParams.delete("example");
+        if (url.hash === "#create") url.hash = "";
+        window.history.replaceState(window.history.state, "", url);
+      }
       setEntering(true);
       setSiteSpecV2(next);
     }
@@ -127,7 +143,7 @@ export function HeroSection() {
     <div data-theme-root="true" className="relative flex min-h-dvh flex-col becomes-landing">
       {/* Navigation */}
       <header className="absolute inset-x-0 top-0 z-30 bg-transparent">
-        <div className="mx-auto flex h-16 w-full max-w-[var(--container-max)] items-center justify-between px-[var(--gutter)]">
+        <div className="mx-auto flex min-h-16 w-full max-w-[var(--container-max)] flex-wrap items-center justify-between gap-y-3 px-[var(--gutter)] py-3">
           <a
             href="#"
             aria-label="Becomes home"
@@ -140,16 +156,15 @@ export function HeroSection() {
             <LiveText text="Becomes" />
           </a>
 
-          <nav aria-label="Primary" className="hidden items-center gap-[var(--space-lg)] md:flex">
-            {["Examples", "Components", "How it works", "Docs"].map((item) => (
-              <button
-                key={item}
-                type="button"
-                onClick={() => inputRef.current?.focus()}
+          <nav aria-label="Primary" className="order-last flex w-full flex-wrap items-center justify-center gap-x-4 gap-y-2 md:order-none md:w-auto md:gap-x-[var(--space-lg)]">
+            {PUBLIC_NAVIGATION.map(({ href, label }) => (
+              <Link
+                key={href}
+                href={href}
                 className="text-[length:var(--text-sm)] font-medium text-[var(--landing-ink-muted)] transition-colors duration-[var(--dur-micro)] hover:text-[var(--landing-ink)]"
               >
-                {item}
-              </button>
+                {label}
+              </Link>
             ))}
           </nav>
 
@@ -168,7 +183,8 @@ export function HeroSection() {
       {/* Main Content: Dark Cobalt Hero */}
       <main className="flex-1">
         <section
-          className="relative flex min-h-dvh flex-col items-center justify-center overflow-hidden px-[var(--gutter)] pt-16 pb-14"
+          id="create"
+          className="relative flex min-h-dvh flex-col items-center justify-center overflow-hidden px-[var(--gutter)] pt-28 pb-14 md:pt-16"
         >
             {/* Deep space black to vibrant cobalt bloom from bottom-center */}
             <div
@@ -336,6 +352,7 @@ export function HeroSection() {
             </div>
           </section>
       </main>
+      <PublicFooter />
     </div>
   );
 }
