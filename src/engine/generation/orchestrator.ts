@@ -1103,7 +1103,7 @@ export async function generateSiteV2(params: {
   const allowAlternative = (params.maxAlternatives ?? 1) > 0;
   const providerTimedOut = s2PagesResult.parsedJson === null &&
     /timeout|timed out|aborted/i.test(s2PagesResult.errorReason ?? "");
-  const retryTimedOutPages = freeOnly && providerTimedOut && incompletePaths.length > 0;
+  const retryTimedOutPages = providerTimedOut && incompletePaths.length > 0;
   const retryBudget = retryTimedOutPages
     ? Math.min(22_000, 75_000 - (Date.now() - runStartedAt))
     : Math.min(14_000, 55_000 - (Date.now() - runStartedAt));
@@ -1125,9 +1125,10 @@ export async function generateSiteV2(params: {
       baseSeed + 17,
       artPreferences
     );
+    const firstProvider = s2PagesResult.attempts[0]?.provider ?? s2PagesResult.provider;
     const altOrder: ProviderName[] | undefined =
       compositionProviders ??
-      (s2PagesResult.provider === "openrouter"
+      (firstProvider === "openrouter"
         ? ["nvidia-nim", "groq", "gemini", "openrouter"]
         : ["openrouter", "nvidia-nim", "groq", "gemini"]);
 

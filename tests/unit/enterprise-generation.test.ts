@@ -55,20 +55,30 @@ const page = {
 
 afterEach(() => {
   vi.resetAllMocks();
+  vi.restoreAllMocks();
   vi.unstubAllEnvs();
 });
 
-it("retries the timed-out free Enterprise homepage without spending a call on marketing data", async () => {
-  vi.stubEnv("BECOMES_FREE_ONLY", "1");
+it.each([false, true])("retries the timed-out Enterprise homepage (free-only: %s)", async (freeOnly) => {
+  vi.stubEnv("BECOMES_FREE_ONLY", freeOnly ? "1" : "0");
+  let now = Date.now();
+  vi.spyOn(Date, "now").mockImplementation(() => now);
   const calls = vi.mocked(callWithProviderFallback);
   calls.mockImplementation(async ({ system, maxTokens }) => {
-    const parsedJson = system.includes("Compose an original")
+    const isComposition = system.includes("Compose an original");
+    const isData = system.includes("Stage-2B");
+    if (isComposition && maxTokens !== 3200) now += 32_013;
+    else if (!isComposition && !isData) now += 12_012;
+    const parsedJson = isComposition
       ? maxTokens === 3200 ? { pages: [page] } : null
+      : isData ? { datasets: {} }
       : { brandName: "Ledgerline", tagline: "Set spending policies directly on corporate cards.",
           singlePageOnly: true, surfaceMode: "marketing",
           pages: [{ id: "home", path: "/", title: "Overview", surfaceType: "marketing", components: ["Section"] }] };
-    return { provider: parsedJson ? "openrouter" : "fallback", model: "mock:free", attempts: [], rawText: "",
-      parsedJson, latencyMs: 1, fallbackUsed: !parsedJson, errorReason: parsedJson ? undefined : "Provider timed out" };
+    return { provider: parsedJson ? "openrouter" : "fallback", model: "mock:free",
+      attempts: parsedJson ? [] : [{ provider: "openrouter", model: "mock:free", latencyMs: 30_000, ok: false }],
+      rawText: "", parsedJson, latencyMs: 1, fallbackUsed: !parsedJson,
+      errorReason: parsedJson ? undefined : "openrouter: The operation was aborted due to timeout; nvidia-nim: The operation was aborted due to timeout" };
   });
   const response = await POST(new Request("http://localhost/api/transform", { method: "POST",
     body: JSON.stringify({ version: "v2", directionId: "software-enterprise", prompt: brief, skipCache: true }) }));
@@ -76,8 +86,11 @@ it("retries the timed-out free Enterprise homepage without spending a call on ma
   const { spec } = await response.json();
   expect(spec.diagnostics).toMatchObject({ alternativeAttempted: true, incompletePaths: [] });
   expect(spec.pages[0].root.id).toBe("root");
-  expect(calls).toHaveBeenCalledTimes(3);
-  expect(calls.mock.lastCall?.[0]).toMatchObject({ role: "primary", maxTokens: 3200, referenceImages: [] });
+  expect(calls).toHaveBeenCalledTimes(freeOnly ? 3 : 4);
+  expect(calls.mock.lastCall?.[0]).toMatchObject({
+    role: "primary", maxTokens: 3200, referenceImages: [], budgetMs: 22_000,
+    preferredProviderOrder: ["nvidia-nim", "groq", "gemini", "openrouter"],
+  });
 });
 
 it.each([
@@ -141,7 +154,7 @@ it.each([
     expect(response.status).toBe(502);
     expect(await response.json()).toMatchObject({ code: "incomplete-composition" });
   }
-  expect(vi.mocked(callWithProviderFallback)).toHaveBeenCalledTimes(3);
+  expect(vi.mocked(callWithProviderFallback)).toHaveBeenCalledTimes(4);
   const composition = vi.mocked(callWithProviderFallback).mock.calls.find(([opts]) => opts.role === "primary")?.[0];
   expect(composition).toMatchObject({ referenceImages: [], maxTokens: 4800, budgetMs: 32000 });
 });
@@ -197,7 +210,7 @@ it.each([false, true])("handles duplicate route IDs and bounds multi-page timeou
     expect(response.status).toBe(502);
     expect(await response.json()).toMatchObject({ code: "incomplete-composition" });
     const composers = vi.mocked(callWithProviderFallback).mock.calls.filter(([opts]) => opts.role === "primary");
-    expect(composers).toHaveLength(1);
+    expect(composers).toHaveLength(2);
     expect(composers[0][0]).toMatchObject({ budgetMs: 40000, referenceImages: [] });
   } else {
     expect(response.status).toBe(200);
