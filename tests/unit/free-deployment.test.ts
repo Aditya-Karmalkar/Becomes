@@ -53,6 +53,20 @@ it("gives Cloudflare planning time to respond and preserves the remaining budget
   expect(timeout.mock.calls.map(([duration]) => duration)).toEqual([22_000, 5_000]);
 });
 
+it("keeps a Cloudflare composition timeout visible when OpenRouter refuses the backup", async () => {
+  vi.stubEnv("BECOMES_CLOUDFLARE_TEXT_FREE", "1");
+  const fetchMock = vi.fn<(url: string, options?: RequestInit) => Promise<Response>>()
+    .mockRejectedValueOnce(new DOMException("The operation was aborted due to timeout", "TimeoutError"))
+    .mockResolvedValueOnce(new Response(null, { status: 429 }));
+  vi.stubGlobal("fetch", fetchMock);
+  const result = await callWithProviderFallback({
+    role: "primary", preferFastModel: true, system: "Return JSON", user: "Test", budgetMs: 22_000,
+  });
+  expect(result.errorReason).toMatch(/cloudflare.*timeout.*openrouter/i);
+  expect(result.parsedJson).toBeNull();
+  expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body)).model).toBe("@cf/openai/gpt-oss-20b");
+});
+
 it("always routes production calls through a free model with a zero price ceiling", async () => {
   const fetchMock = vi.fn<(url: string, options?: RequestInit) => Promise<Response>>(async () => new Response(null, { status: 429 }));
   vi.stubGlobal("fetch", fetchMock);

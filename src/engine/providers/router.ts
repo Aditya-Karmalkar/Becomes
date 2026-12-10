@@ -162,7 +162,8 @@ export async function callWithProviderFallback(
     }
   }
 
-  if (freeError) throw freeError;
+  // A rejected backup does not erase a timeout that the composer can retry.
+  if (freeError && !attempts.some((attempt) => /timeout|timed out|aborted|token limit/i.test(attempt.reason ?? ""))) throw freeError;
   return {
     rawText: "",
     parsedJson: null,

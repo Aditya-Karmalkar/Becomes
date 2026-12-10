@@ -3,6 +3,7 @@ import { isFreeOnlyDeployment } from "@/engine/guardrails";
 
 export interface NimModelCallOptions {
   role: "primary" | "fast";
+  preferFastModel?: boolean;
   system: string;
   user: string;
   temperature?: number;

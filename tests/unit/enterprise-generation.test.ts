@@ -64,13 +64,17 @@ it.each([false, true])("retries the timed-out Enterprise homepage (free-only: %s
   let now = Date.now();
   vi.spyOn(Date, "now").mockImplementation(() => now);
   const calls = vi.mocked(callWithProviderFallback);
-  calls.mockImplementation(async ({ system, maxTokens }) => {
+  calls.mockImplementation(async ({ system, maxTokens, onText, onStreamReset }) => {
     const isComposition = system.includes("Compose an original");
     const isData = system.includes("Stage-2B");
     if (isComposition && maxTokens !== 3200) now += 32_013;
     else if (!isComposition && !isData) now += 12_012;
+    if (isComposition && maxTokens === 3200 && freeOnly) {
+      onText?.('{"pages":[' + JSON.stringify(page) + '],"unfinished"');
+      onStreamReset?.();
+    }
     const parsedJson = isComposition
-      ? maxTokens === 3200 ? { pages: [page] } : null
+      ? maxTokens === 3200 && !freeOnly ? { pages: [page] } : null
       : isData ? { datasets: {} }
       : { brandName: "Ledgerline", tagline: "Set spending policies directly on corporate cards.",
           singlePageOnly: true, surfaceMode: "marketing",
@@ -88,9 +92,11 @@ it.each([false, true])("retries the timed-out Enterprise homepage (free-only: %s
   expect(spec.pages[0].root.id).toBe("root");
   expect(calls).toHaveBeenCalledTimes(freeOnly ? 3 : 4);
   expect(calls.mock.lastCall?.[0]).toMatchObject({
-    role: "primary", maxTokens: 3200, referenceImages: [], budgetMs: 22_000,
+    role: "primary", preferFastModel: true, maxTokens: 3200, referenceImages: [], budgetMs: 22_000,
+    system: expect.stringContaining('Return only {"pages":[...]}'),
     preferredProviderOrder: ["nvidia-nim", "groq", "gemini", "openrouter"],
   });
+  expect(calls.mock.lastCall?.[0].system).not.toContain("CommerceCatalog props");
 });
 
 it.each([

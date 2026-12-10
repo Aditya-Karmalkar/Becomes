@@ -13,7 +13,7 @@ export function isCloudflareTextFreeConfigured(): boolean {
 }
 
 export async function callCloudflareStructured(opts: NimModelCallOptions): Promise<NimModelCallResult> {
-  const model = opts.role === "fast" ? "@cf/openai/gpt-oss-20b" : "@cf/openai/gpt-oss-120b";
+  const model = opts.role === "fast" || opts.preferFastModel ? "@cf/openai/gpt-oss-20b" : "@cf/openai/gpt-oss-120b";
   const started = Date.now();
   const failure = (errorReason: string, httpStatus?: number): NimModelCallResult => ({
     model, rawText: "", parsedJson: null, latencyMs: Date.now() - started, fallbackUsed: true, errorReason, httpStatus,

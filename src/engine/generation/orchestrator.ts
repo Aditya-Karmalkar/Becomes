@@ -1122,16 +1122,16 @@ export async function generateSiteV2(params: {
 
   // Bounded discard-and-regenerate (at most 1 retry) when critical checks fail within strict latency budget
   const allowAlternative = (params.maxAlternatives ?? 1) > 0;
-  const providerTimedOut = s2PagesResult.parsedJson === null &&
-    /timeout|timed out|aborted/i.test(s2PagesResult.errorReason ?? "");
-  const retryTimedOutPages = providerTimedOut && incompletePaths.length > 0;
-  const retryBudget = retryTimedOutPages
+  const compositionInterrupted = s2PagesResult.parsedJson === null &&
+    /timeout|timed out|aborted|token limit/i.test(s2PagesResult.errorReason ?? "");
+  const retryInterruptedPages = compositionInterrupted && incompletePaths.length > 0;
+  const retryBudget = retryInterruptedPages
     ? Math.min(22_000, 75_000 - (Date.now() - runStartedAt))
     : Math.min(14_000, 55_000 - (Date.now() - runStartedAt));
   if (
-    allowAlternative && retryBudget >= 8_000 && (!providerTimedOut || retryTimedOutPages) && !providerUnavailable &&
+    allowAlternative && retryBudget >= 8_000 && (!compositionInterrupted || retryInterruptedPages) && !providerUnavailable &&
     s2PagesResult.httpStatus !== 429 &&
-    (!enterprise || retryTimedOutPages || (s2PagesResult.parsedJson !== null && Date.now() - runStartedAt < 26_000)) &&
+    (!enterprise || retryInterruptedPages || (s2PagesResult.parsedJson !== null && Date.now() - runStartedAt < 26_000)) &&
     (incompletePaths.length > 0 ||
       (Date.now() - runStartedAt < 26_000 && shouldDiscardAndRetry(audited, s2PagesResult.fallbackUsed)))
   ) {
@@ -1155,31 +1155,44 @@ export async function generateSiteV2(params: {
 
     const retryPaths = new Set(incompletePaths);
     const targeted = retryPaths.size > 0 && retryPaths.size < plan.pages.length;
-    const retryPrompt = targeted
-      ? buildStage2PagesPrompt(params.prompt, { ...plan, pages: plan.pages.filter((page) => retryPaths.has(page.path)) })
+    const retryPlan = targeted ? { ...plan, pages: plan.pages.filter((page) => retryPaths.has(page.path)) } : plan;
+    const retryPrompt = targeted || retryInterruptedPages
+      ? buildStage2PagesPrompt(params.prompt, retryPlan, retryInterruptedPages)
       : s2PagesPrompts;
     const completionInstruction = retryPaths.size
       ? "\n\nComplete each supplied route. A product homepage needs body content beyond a title, description, and footer. Use a product walkthrough or a substantive section grounded in the brief. Keep the response compact enough to finish every route."
       : "";
+    let retryStreamPages: unknown[] = [];
+    let retryBrace = -1;
     const altResult = await callGenerationModel("retry", {
       role: "primary",
+      preferFastModel: retryInterruptedPages,
       modelOverride: compositionModel,
       allowModelFallback: !pinnedComposition,
-      referenceImages: retryTimedOutPages ? [] : referenceImages,
+      referenceImages: retryInterruptedPages ? [] : referenceImages,
       system: retryPrompt.system,
-      user: retryPrompt.user + (targeted ? directionBrief + referenceGuidance : "") + completionInstruction +
-        (retryTimedOutPages ? "\nKeep each requested page concise and finish its full tree before moving to the next route." : ""),
-      temperature: 0.55,
-      maxTokens: retryTimedOutPages && retryPaths.size === 1 ? 3200 : targeted && retryPaths.size === 1 ? 6000 : compositionTokens,
+      user: retryPrompt.user + (retryInterruptedPages ? directionBrief : targeted ? directionBrief + referenceGuidance : "") + completionInstruction,
+      temperature: retryInterruptedPages ? 0.3 : 0.55,
+      maxTokens: retryInterruptedPages && retryPaths.size === 1 ? 3200 : targeted && retryPaths.size === 1 ? 6000 : compositionTokens,
       timeoutMs: 32_000,
-      budgetMs: retryTimedOutPages ? retryBudget : Math.min(retryBudget, enterprise ? 12_000 : 14_000),
+      budgetMs: retryInterruptedPages ? retryBudget : Math.min(retryBudget, enterprise ? 12_000 : 14_000),
       signal: params.signal,
+      ...(retryInterruptedPages ? {
+        onText(buffer: string) {
+          const closingBrace = buffer.lastIndexOf("}");
+          if (closingBrace <= retryBrace || !buffer.includes('"pages"')) return;
+          retryBrace = closingBrace;
+          const pages = completedObjects(buffer, "pages").slice(0, MAX_PAGES_PER_SITE);
+          if (pages.length >= retryStreamPages.length) retryStreamPages = pages;
+        },
+        onStreamReset() { retryBrace = -1; },
+      } : {}),
       preferredProviderOrder: altOrder,
     });
     stageLatenciesMs.stage2Alternative = altResult.latencyMs;
 
     const altRepairs: string[] = [];
-    let alternativeComposition = readComposition(altResult);
+    let alternativeComposition = readComposition(altResult) ?? (retryStreamPages.length ? { pages: retryStreamPages } : null);
     if (targeted && alternativeComposition && Array.isArray(alternativeComposition.pages)) {
       const first = readComposition(s2PagesResult);
       const originalPages = recoveredStreamPages ?? (Array.isArray(first?.pages) ? first.pages : []);
@@ -1314,7 +1327,7 @@ export async function generateSiteV2(params: {
     qualityChecks: audited.checks,
     alternativeAttempted,
     discardReason,
-    visualReferenceMode: (referenceImages.length && !(retryTimedOutPages && chosenResult !== s2PagesResult) && (
+    visualReferenceMode: (referenceImages.length && !(retryInterruptedPages && chosenResult !== s2PagesResult) && (
       chosenResult.provider === "openrouter" ||
       (chosenResult.provider === "nvidia-nim" && chosenResult.model === compositionModel)
     )) || visualCueNote ? "visual-first" : "text-only",

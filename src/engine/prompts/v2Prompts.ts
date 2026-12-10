@@ -108,7 +108,7 @@ export function buildStage1PlannerPrompt(userPrompt: string): {
   return { system, user };
 }
 
-function functionalComponentContracts(): string {
+function functionalComponentContracts(include?: ReadonlySet<string>): string {
   const contracts: Record<string, string> = {
     ProductMockupStage:
       `ProductMockupStage props: { heading, subcopy?, windowTitle, presentation?: "hero", exhibit?: "connections" | "storyboard" | "spotlight" | "window", demoViews: [{ label, title, status, detail, fields: [{label, value}] }] }. Use connections for routing or connected data, storyboard for coordinated project or team moments, spotlight for a mobile product where one focal screen matters, and window for a desktop interface. Provide 2–4 clickable views with 2–5 fields each. Carry one concrete illustrative case across the views and give each step a distinct state and domain-specific detail. This preview uses its own scenario, separate from the workspace dataset.`,
@@ -140,7 +140,7 @@ function functionalComponentContracts(): string {
       `Footer props: { brandName, tagline, columns: [{ title, links: [{ label, path }] }] }`,
   };
 
-  return Object.values(contracts).join("\n");
+  return Object.entries(contracts).filter(([type]) => !include || include.has(type)).map(([, contract]) => contract).join("\n");
 }
 
 const CREATIVE_PRIMITIVE_CONTRACTS = `Creative Path Semantic Primitives (compose flexibly without forcing HeroStage or SaaS marketing banners):
@@ -164,13 +164,40 @@ const CREATIVE_PRIMITIVE_CONTRACTS = `Creative Path Semantic Primitives (compose
 /** Stage 2A (Build): Compact single-reference multi-page or creative primitive composer. */
 export function buildStage2PagesPrompt(
   userPrompt: string,
-  plan: Stage1Plan
+  plan: Stage1Plan,
+  compact = false,
 ): { system: string; user: string } {
   const refCard = selectSingleReferenceCard(plan.surfaceMode, `${userPrompt} ${plan.visualConcept}`);
+  if (compact) {
+    const components = new Set(plan.pages.flatMap((page) => [
+      ...page.components, ...(page.sectionPlan ?? []).map((section) => section.component),
+    ]));
+    return {
+      system: [
+        'Compose an original, responsive website for Becomes. Return only {"pages":[...]} with every supplied route in order.',
+        'Each page has id, path, title, surfaceType, and root: {id,type:"Stack",props:{},children:[...]}. Every node has a unique id, type, and props.',
+        "Use sibling Sections for the primary action and brief-required supporting content. Group copy inside a Container. Use Heading with text and role, Text with text, Card with title and body, and Button with label and an existing route or #section-id.",
+        'Use layout.align for left or center and layout.maxWidth for narrow, default, or wide. Keep one content rail per section and preserve the mobile reading order in children.',
+        "Finish each page's full tree before starting the next. Keep optional details short and omit navigation, summaries, decorative nodes, and invented claims. Preserve the user's brand, required interactions, and named content.",
+        "Use only planned working components with these contracts. Avoid legacy HeroStage, FeatureBento, ComparisonBlock, WorkflowDiagram, and CtaBand.",
+        functionalComponentContracts(components),
+        components.has("InteractiveControl") ? CREATIVE_PRIMITIVE_CONTRACTS : "",
+      ].filter(Boolean).join("\n"),
+      user: [
+        "Brief: " + userPrompt.trim(),
+        "Brand: " + plan.brandName,
+        "Visual direction: " + (plan.designContract?.direction ?? plan.visualConcept),
+        "Routes: " + JSON.stringify(plan.pages.map(({ id, path, title, surfaceType, components, sectionPlan }) => ({
+          id, path, title, surfaceType, components,
+          sections: sectionPlan?.map(({ job, content, interaction }) => ({ job, content, interaction })),
+        }))),
+      ].join("\n"),
+    };
+  }
   const system = [
     "Compose an original, responsive website for Becomes. Return JSON only: { brandName, tagline, architecturePlan, navigation, pages, summary }.",
     "Every planned route needs { id, path, title, surfaceType, chrome, root: { id, type: 'Stack', props: {}, children: [...] } }. Use only planned routes. Choose chrome per page: quiet (horizontal navigation), rail (sidebar), or minimal (unobtrusive masthead).",
-    "Complete every route before returning JSON. On a product homepage, deliver the product explanation or demonstration called for in the brief as well as the introduction. Reserve output space for each route's main content and keep navigation and footer copy concise.",
+    "Write pages as the first JSON property. Complete each page object before starting the next route. On a product homepage, deliver the product explanation or demonstration called for in the brief as well as the introduction. Keep navigation and footer copy concise.",
     "The plan specifies page jobs and their reading order. Build each job as a sibling Section in that order. A Section owns its vertical spacing and uses one Container as its content rail, with Stack, Split, or Grid inside as needed. Use the default rail consistently across neighboring sections. Use narrow for a deliberate reading column and wide only when the visual needs it. Use unique kebab-case ids and keep each page under 64 nodes.",
     "Lead with the visitor's primary task or proposition. Put the visual or working control that explains it in the same section or the next one. Keep full interfaces (tables, dashboards, boards, catalogs, and docs readers) in their own full-width row. Use splits for compact visuals or short secondary content. Place support content after the main task or explanation, and an optional footer last.",
     "When a software homepage uses ProductMockupStage, place it inside the opening Section as a sibling immediately after the headline and actions group, with presentation='hero'. Give the demo the full content rail and keep only the copy in a narrow stack. Use the headline for a concrete product outcome and show the interface before introducing a second section heading. If the preview already demonstrates a workflow, spend the next section answering a different visitor question instead of repeating the same steps in generic cards.",
